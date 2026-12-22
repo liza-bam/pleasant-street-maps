@@ -10,7 +10,7 @@ const want = new Set();
 for (let z = 0; z <= 6; z++) { const [a, b] = xy(z < 5 ? -179 : -140, z < 5 ? 70 : 56, z), [c, d] = xy(z < 5 ? -10 : -50, z < 5 ? 0 : 15, z); for (let x = a; x <= c; x++) for (let y = b; y <= d; y++) want.add(`${z}/${x}/${y}`); }
 for (let z = 7; z <= 9; z++) for (const k of new Set(homes.map(([lng, lat]) => xy(lng, lat, z).join('/')))) { const [x, y] = k.split('/').map(Number); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) want.add(`${z}/${x + i}/${y + j}`); }
 // keeps whole layers of a tile, by the zoom they start at
-const KEEP = { water: 0, boundaries: 0, roads: 7 }, text = new TextDecoder();
+const KEEP = { earth: 0, water: 0, boundaries: 0, roads: 7 }, text = new TextDecoder();
 const cut = (u, zoom) => {
   const out = []; let i = 0;
   const int = () => { let r = 0, s = 0, c; do { c = u[i++]; r += (c & 127) * 2 ** s; s += 7; } while (c & 128); return r; };

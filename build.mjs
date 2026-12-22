@@ -22,7 +22,8 @@ const { towns } = await json(manifest.places);
 // a home whose point is far outside its state has the wrong state and destination, so the nearest place counts instead
 const states = JSON.parse(readFileSync(new URL('states.json', import.meta.url))).features;
 const edges = Object.fromEntries(states.map((f) => { const p = f.geometry.coordinates.flat(f.geometry.type === 'Polygon' ? 1 : 2), x = p.map((c) => c[0]), y = p.map((c) => c[1]); return [f.properties.id, [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]]; }));
-for (const h of homes) { const b = h.state !== 'AK' && edges[h.state]; h.astray = !!b && (h.lng < b[0] - .3 || h.lng > b[2] + .3 || h.lat < b[1] - .3 || h.lat > b[3] + .3); }
+const outside = (state, [x, y]) => { const b = state !== 'AK' && edges[state]; return !!b && (x < b[0] - .3 || x > b[2] + .3 || y < b[1] - .3 || y > b[3] + .3); };
+for (const h of homes) h.astray = outside(h.state, at(h));
 
 // what a home's name says
 const NOT_POOL = /pool[\s-]*(tables?|tbles?|hall|cue)|(tide|whirl|swirl|kiddie|baby|car|biddeford)[\s-]*pool/gi;
@@ -71,7 +72,7 @@ const box = (list) => {
 const destinations = [...group(homes, (h) => h.destination && !h.astray ? `${h.destination}|${h.state}` : null)].filter(([, list]) => list.length >= 5)
   .map(([key, list]) => { const [name, state] = key.split('|'); return { name, state, box: box(list), c: [middle(list, 0), middle(list, 1)] }; });
 const known = new Set(destinations.map((d) => `${d.name}|${d.state}`));
-const named = towns.filter((t) => t.center && t.count >= 20 && /^[A-Z][A-Za-z.' -]+$/.test(t.town) && !/county|resort/i.test(t.town) && !known.has(`${t.town}|${t.state}`)).map((t) => ({ name: t.town, state: t.state, c: t.center, box: t.bounds }));
+const named = towns.filter((t) => t.center && !outside(t.state, t.center) && t.count >= 20 && /^[A-Z][A-Za-z.' -]+$/.test(t.town) && !/county|resort/i.test(t.town) && !known.has(`${t.town}|${t.state}`)).map((t) => ({ name: t.town, state: t.state, c: t.center, box: t.bounds }));
 const nearest = (h, list, most) => { let best = null, d = most; for (const p of list) if ((h.astray || p.state === h.state) && Math.abs(p.c[1] - h.lat) < .4) { const k = km(p.c, at(h)); if (k < d) { d = k; best = p; } } return best; };
 const placeOf = new Map(destinations.map((d) => [`${d.name}|${d.state}`, d]));
 for (const h of homes) h.place = (!h.astray && placeOf.get(`${h.destination}|${h.state}`)) || (nearest(h, named, 12) ?? nearest(h, destinations, 25));

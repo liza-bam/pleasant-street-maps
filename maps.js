@@ -34,10 +34,12 @@
   });
   const base = { source: 'base' }, grow = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
   const map = new maplibregl.Map({ container: 'map', attributionControl: false, renderWorldCopies: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 15,
-    canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true }, bounds: US,
+    canvasContextAttributes: { antialias: true }, bounds: US,
     style: { version: 8, sources: { base: { type: 'vector', tiles: ['base://{z}/{x}/{y}'], maxzoom: deep || 9 }, homes: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }, mine: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
       layers: [
-        { id: 'land', type: 'background', paint: { 'background-color': css('--land') } },
+        // the basemap ends a little past the US: sea stands in for what is missing on the whole country, land close up
+        { id: 'ground', type: 'background', paint: { 'background-color': ['step', ['zoom'], css('--sea'), 7, css('--land')] } },
+        { id: 'land', type: 'fill', ...base, 'source-layer': 'earth', maxzoom: 7, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': css('--land'), 'fill-antialias': false } },
         { id: 'water', type: 'fill', ...base, 'source-layer': 'water', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': css('--sea') } },
         { id: 'streets', type: 'line', ...base, 'source-layer': 'roads', minzoom: 11, filter: ['==', ['get', 'kind'], 'minor_road'], paint: { 'line-color': css('--road'), 'line-width': grow(11, .3, 15, 3) } },
         { id: 'roads', type: 'line', ...base, 'source-layer': 'roads', minzoom: 7, filter: ['in', ['get', 'kind'], ['literal', ['highway', 'major_road']]], paint: { 'line-color': css('--road'), 'line-width': grow(7, .5, 11, 1.6, 15, 7) } },
@@ -166,7 +168,8 @@
     map.setPixelRatio(ratio);
     await new Promise((ok) => { map.once('idle', ok); map.triggerRepaint(); });
     x.fillStyle = css('--deep'); x.fillRect(0, 0, W, H);
-    x.drawImage(map.getCanvas(), 5 * u, 5 * u, 90 * u, H - 32 * u);
+    // the picture can only be taken while the map is drawing
+    await new Promise((ok) => { map.once('render', () => { x.drawImage(map.getCanvas(), 5 * u, 5 * u, 90 * u, H - 32 * u); ok(); }); map.triggerRepaint(); });
     const [name, , count, site] = $('caption').children, box = $('sheet').getBoundingClientRect(), k = W / box.width;
     const write = (node, align) => {
       const s = getComputedStyle(node), size = parseFloat(s.fontSize) * k, range = document.createRange(), lines = [];
