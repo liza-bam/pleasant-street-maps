@@ -57,6 +57,7 @@
         { id: 'homes', type: 'circle', source: 'homes' },
         { id: 'mine', type: 'circle', source: 'mine', paint: { 'circle-color': css('--action'), 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
       ] } });
+  const drawn = new Promise((ok) => map.once('load', ok));
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
 
@@ -247,7 +248,18 @@
     $('save').disabled = false;
   };
 
+  // the first page: every map of this site, as a card
+  const front = () => {
+    now = undefined; wanted++; play(false); popup.remove(); pin.remove();
+    document.body.classList.remove('started', 'poster');
+    document.body.classList.add('front-page');
+    document.title = 'Pleasant Street maps';
+    history.replaceState(null, '', location.pathname + location.search);
+  };
+
   const open = async (id, go) => {
+    await drawn;
+    document.body.classList.remove('front-page');
     const m = MAPS[id], turn = ++wanted, from = go && id === now ? Math.max(stop, 0) : 0;
     now = id; want = { state: '', sort: { key: id === 'by-the-sea' ? 'coast' : 'n', up: false } }; play(false); popup.remove(); pin.remove(); mine = null;
     document.body.style.setProperty('--dot', `var(${m.dot})`);
@@ -318,13 +330,13 @@
   $('card').addEventListener('change', (e) => { if (e.target.id === 'state') filter(); });
   $('start').addEventListener('click', () => open(now, true));
   $('hold').addEventListener('click', () => { if (stop === spots.length - 1) stop = -1; play(!playing, 0); });
-  $('home').addEventListener('click', () => open(now, false));
-  addEventListener('hashchange', () => { const id = location.hash.slice(1).split('/')[0]; if (MAPS[id] && id !== now) open(id, started()); });
-  addEventListener('resize', () => { map.resize(); if (now === 'poster' && started()) poster(place); else show(seen, false); });
+  $('home').addEventListener('click', front);
+  addEventListener('hashchange', () => { const id = location.hash.slice(1).split('/')[0]; if (!MAPS[id]) front(); else if (id !== now) open(id, started()); });
+  addEventListener('resize', () => { map.resize(); if (!now) return; if (now === 'poster' && started()) poster(place); else show(seen, false); });
 
   index.totals.poster = index.onMap;
-  await new Promise((ok) => map.loaded() ? ok() : map.once('load', ok));
   const first = location.hash.slice(1).split('/')[0];
-  await open(MAPS[first] ? first : 'by-the-sea', first === 'poster' && location.hash.includes('/'));
+  document.querySelector('.front').insertAdjacentHTML('beforeend', Object.entries(MAPS).map(([id, m]) => `<a href="#${id}"><img src="covers/${id}.webp" alt="" width="640" height="400"><h2>${m.title}</h2><p>${m.exact ? '' : 'At least '}${num(index.totals[id])} ${m.what}</p></a>`).join(''));
+  if (MAPS[first]) await open(first, first === 'poster' && location.hash.includes('/'));
   document.body.dataset.map = 'ready';
 })().catch((error) => { document.getElementById('msg').textContent = 'The map could not be drawn. Reload the page.'; throw error; });
