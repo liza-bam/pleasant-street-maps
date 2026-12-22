@@ -3,7 +3,7 @@ body:not(.still) { --land: #ffffff; --road: #d3e2df; --edge: #a9c4c0; --cover-w:
 /* the cover opens close up, so the words need water under them */
 .cover::before { display: block; background: linear-gradient(to right, var(--sea) calc(100% - 200px), transparent); }
 @media (orientation: portrait) and (min-width: 761px) { .cover::before { inset: auto 0 0; width: auto; height: calc(var(--cover-strip) + 190px); background: linear-gradient(to top, var(--sea) 75%, transparent); } }
-@media (max-width: 760px) { .cover::before { display: none; } }
+@media (max-width: 760px) { .cover::before { display: none; } .cover .btn { align-self: stretch; border-color: currentColor; color: inherit; } .cover .btn:hover { background: none; } }
 .hero-figure .least { display: block; }
 .maplibregl-popup-content { max-width: 260px; }
 .maplibregl-popup-content a { color: var(--accent); }

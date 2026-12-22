@@ -33,14 +33,13 @@ const says = {
   'hot-tubs': (h) => /hot[\s-]?tub|jacuzzi/i.test(h.name),
   pools: (h) => /\bpools?\b/i.test(h.name.replace(NOT_POOL, '')),
   dogs: (h) => h.pets === 'yes' || h.pets === 'conditional',
-  kids: (h) => h.kids === 'yes' || h.kids === 'conditional',
   ski: (h) => /\bski(ing|ers?|resort|way|loft)?\b|\bslopes?\b|\bslope[\s-]?side/i.test(h.name) && !NOT_SKI.test(h.name) && !WARM.includes(h.state),
 };
 
-// one house, one owner: the only home on its own website, or on its own page of a site builder, with no word of an inn or a company in the name or address
+// one house, one owner: the only home on its own website, or on its own page of a site builder, with no word of a company in the name or address; small inns count
 const BUILDERS = 'hospitable.rentals byhospitable.com guestybookings.com directstays.com holidayfuture.com lodgify.com ownerrez.com futurestay.com igms.com wixsite.com weebly.com wordpress.com directbyhost.com lazy.vacations staydirectly.com tripod.com webs.com blogspot.com godaddysites.com square.site bookeddirectly.com canva.site'.split(' ');
-const MANY = /\b(inns?|b ?& ?b'?s?|b and b|bed (and|&|n) breakfast|hotels?|motels?|hostels?|resorts?|realty|real estate|realtors?|rentals|properties|vacations|homes|houses|cottages|cabins|villas|condos|apartments|suites|rooms|units|campgrounds?|camp|camping|rv|park|glamping|yurts|lodging|lodges|management|llc|inc|group|company|stays|getaways|retreats|escapes|estates|hospitality|stables|plantation|village|marina|treehouses|domes|tents|chalets|bungalows|lofts|operator|team|gallery|club|restaurant|cuisine|dining|dinning|facilities|winery|vineyards?|guest ?house)\b/i;
-const MANY_SITES = /(inn|bnb|bandb|motel|hotel|resort|realty|realestate|rentals|properties|vacations|homes|cottages|cabins|villas|condos|suites|campground|lodging|management|group|stays|getaways|retreats|escapes|estates|hospitality|reservations|booking|llc)s?$|^(secure|book|reservations|reserve|rentals|stay)\./i;
+const MANY = /\b(hotels?|motels?|hostels?|resorts?|realty|real estate|realtors?|rentals|properties|vacations|homes|houses|cottages|cabins|villas|condos|apartments|suites|rooms|units|campgrounds?|camp|camping|rv|park|glamping|yurts|lodging|lodges|management|llc|inc|group|company|stays|getaways|retreats|escapes|estates|hospitality|stables|plantation|village|marina|treehouses|domes|tents|chalets|bungalows|lofts|operator|team|gallery|club|restaurant|cuisine|dining|dinning|facilities|winery|vineyards?)\b/i;
+const MANY_SITES = /(motel|hotel|resort|realty|realestate|rentals|properties|vacations|homes|cottages|cabins|villas|condos|suites|campground|lodging|management|group|stays|getaways|retreats|escapes|estates|hospitality|reservations|booking|llc)s?$|^(secure|book|reservations|reserve|rentals|stay)\./i;
 const site = (h) => { try { return new URL(h.websiteUrl).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const root = (s) => s.split('.').slice(-2).join('.');
 const sites = group(all, site), roots = group(all, (h) => root(site(h)));
@@ -127,5 +126,5 @@ const split = (list, z, x, y) => {
 const square = (h, z) => { const n = 2 ** z, s = Math.sin(h.lat * rad); return [Math.floor((h.lng + 180) / 360 * n), Math.floor((.5 - Math.log((1 + s) / (1 - s)) / 4 / Math.PI) * n)]; };
 split(homes, 0, 0, 0);
 write('states', { date: manifest.publishedAt, counts: (await json(manifest.summary)).states });
-write('index', { date: manifest.publishedAt, onMap: homes.length, totals, asked: { dogs: all.filter((h) => h.pets).length, kids: all.filter((h) => h.kids).length }, cells, places: [...destinations, ...named].map(({ name, state, box }) => [name, state, box]).sort((a, b) => a[0].localeCompare(b[0])) });
+write('index', { date: manifest.publishedAt, onMap: homes.length, totals, asked: { dogs: all.filter((h) => h.pets).length }, cells, places: [...destinations, ...named].map(({ name, state, box }) => [name, state, box]).sort((a, b) => a[0].localeCompare(b[0])) });
 console.log(all.length, 'homes,', homes.length, 'on the map,', cells.length, 'files,', destinations.length + named.length, 'places');

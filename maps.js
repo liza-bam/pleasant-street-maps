@@ -1,14 +1,12 @@
 (async () => {
   const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'Washington, DC', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
   const names = (date) => `Counted from the names of the homes on pleasant.vacations on ${date}. Many homes don’t say it in the name, so the real number is higher.`;
-  const asked = (what) => (date, n) => `From pleasant.vacations on ${date}. The rule about ${what} is known for ${num(n)} homes; the others are not on this map until we know.`;
   const MAPS = {
-    'by-the-sea': { tab: 'By the Sea', title: 'Steps from the Sea', what: 'homes within 1 km of the sea', start: 'Fly along the coast', list: 'Along the Coast', dot: '--n0',
+    'by-the-sea': { tab: 'By the Sea', title: 'Steps from the Sea', what: 'homes within 1 km of the sea', start: 'See every stop', list: 'Along the Coast', dot: '--n0',
       note: (date) => `Homes on pleasant.vacations on ${date}, measured to the Census Bureau’s coastline, which goes into bays and harbors.` },
-    'one-owner': { tab: 'One Owner', title: 'One House, One Owner', what: 'homes with a website of their own', start: 'Fly to them', list: 'One House, One Owner', dot: '--n0', exact: true,
-      note: (date) => `Homes on pleasant.vacations on ${date} that are the only one on their website. Inns and companies are left out by their names, so a few may have slipped through.` },
-    dogs: { tab: 'Dogs', title: 'Bring the Dog', what: 'homes that welcome pets', start: 'Find a home', list: 'Most Dog-Friendly First', dot: '--n5', note: asked('pets') },
-    kids: { tab: 'Kids', title: 'Bring the Kids', what: 'homes that welcome children', start: 'Find a home', list: 'Most Homes for Kids First', dot: '--n0', note: asked('children') },
+    'one-owner': { tab: 'One Owner', title: 'One House, One Owner', what: 'homes and inns with a website of their own', start: 'See where they are', list: 'One House, One Owner', dot: '--n0', exact: true,
+      note: (date) => `Homes on pleasant.vacations on ${date} that are the only one on their website. Small inns count. Companies are left out by their names, so a few may have slipped through.` },
+    dogs: { tab: 'Dogs', title: 'Bring the Dog', what: 'homes that welcome pets', start: 'Find a home', list: 'Most Dog-Friendly First', dot: '--n5', note: (date, n) => `From pleasant.vacations on ${date}. The rule about pets is known for ${num(n)} homes; the others are not on this map until we know.` },
     'hot-tubs': { tab: 'Hot Tubs', title: 'Hot Tub Country', what: 'homes with a hot tub', start: 'Find a hot tub', list: 'Most Hot Tubs First', dot: '--n0', note: names },
     pools: { tab: 'Pools', title: 'Pool Country', what: 'homes with a pool', start: 'Find a pool', list: 'Most Pools First', dot: '--n5', note: names },
     ski: { tab: 'Ski', title: 'Ski Weekend', what: 'homes for a ski weekend', start: 'Find a ski home', list: 'Most Ski Homes First', dot: '--n7', note: names },
@@ -57,7 +55,7 @@
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
 
-  let now, spots = [], stop = -1, playing, mine, wanted = 0;
+  let now, spots = [], stop = -1, playing, ready, mine, wanted = 0;
   const started = () => document.body.classList.contains('started');
   const phone = () => innerWidth <= 760;
   const room = () => {
@@ -67,10 +65,17 @@
     return phone() ? { top: 8, bottom: words.offsetHeight + 16, left: 8, right: 8 } : innerHeight > w ? { top: 16, bottom: words.offsetHeight + 130, left: 16, right: 16 } : { top: 24, bottom: 64, left: words.offsetLeft + words.offsetWidth + 24, right: 24 };
   };
   const show = (box, animate, maxZoom = 13) => map.fitBounds(box, { padding: room(), animate: animate && !calm, maxZoom, duration: 2600, curve: 1.3 });
-  const ahead = (box) => {
-    const c = map.cameraForBounds(box, { padding: room(), maxZoom: 13 }), z = Math.min(Math.floor(c.zoom), deep || 9), { x, y } = maplibregl.MercatorCoordinate.fromLngLat(c.center), n = 2 ** z, half = 2 ** (z - c.zoom) / 1024;
-    const w = $('map').clientWidth * half, h = $('map').clientHeight * half;
-    for (let i = Math.floor(x * n - w); i <= x * n + w; i++) for (let j = Math.floor(y * n - h); j <= y * n + h; j++) tileData(`${z}/${i}/${j}`).catch(() => {});
+  // reads the tiles of the next place and of the way there, so the flight never crosses an empty map
+  const ahead = (from, to) => {
+    const way = from.map((v, i) => i < 2 ? Math.min(v, to[i]) : Math.max(v, to[i])), keys = new Set();
+    for (const box of [way, to]) {
+      const c = map.cameraForBounds(box, { padding: room(), maxZoom: 13 }), { x, y } = maplibregl.MercatorCoordinate.fromLngLat(c.center);
+      for (let z = Math.min(Math.floor(c.zoom), deep || 9); z > 2; z--) {
+        const n = 2 ** z, half = 2 ** (z - c.zoom) / 1024, w = $('map').clientWidth * half, h = $('map').clientHeight * half;
+        for (let i = Math.floor(x * n - w); i <= x * n + w; i++) for (let j = Math.floor(y * n - h); j <= y * n + h; j++) keys.add(`${z}/${i}/${j}`);
+      }
+    }
+    return Promise.allSettled([...keys].map(tileData));
   };
   const points = (list) => ({ type: 'FeatureCollection', features: list.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } })) });
 
@@ -117,11 +122,18 @@
     box.scrollTo({ top: b.offsetTop - box.clientHeight / 2, behavior: calm ? 'auto' : 'smooth' });
     popup.remove();
     show(spots[stop].box, true);
-    if (spots[stop + 1]) ahead(spots[stop + 1].box);
+    ready = spots[stop + 1] && ahead(spots[stop].box, spots[stop + 1].box);
   };
   const play = (on, wait = 1200) => {
     clearTimeout(playing);
-    playing = on ? setTimeout(() => stop === spots.length - 1 ? play(false) : (visit(stop + 1), play(true, 4600)), wait) : 0;
+    const turn = playing = on ? setTimeout(async () => {
+      await ready;
+      if (turn !== playing) return;
+      if (stop === spots.length - 1) return play(false);
+      visit(stop + 1);
+      play(true, 4600);
+    }, wait) : 0;
+    $('hold').textContent = on ? 'Stop the flight' : 'Fly on';
     if ($('play')) $('play').textContent = on ? 'Stop' : now === 'by-the-sea' ? 'Fly along the coast' : 'Fly on';
   };
 
@@ -207,8 +219,8 @@
   };
 
   const open = async (id, go) => {
-    const m = MAPS[id], turn = ++wanted;
-    now = id; stop = -1; play(false); popup.remove(); pin.remove(); mine = null;
+    const m = MAPS[id], turn = ++wanted, from = go && id === now ? Math.max(stop, 0) : 0;
+    now = id; stop = from; play(false); popup.remove(); pin.remove(); mine = null;
     document.body.style.setProperty('--dot', `var(${m.dot})`);
     document.body.classList.toggle('started', go);
     document.body.classList.toggle('poster', go && id === 'poster');
@@ -217,6 +229,7 @@
     document.title = `${m.title} | Pleasant Street`;
     $('title').textContent = m.title; $('what').textContent = m.what; $('start').textContent = m.start; $('note').textContent = m.note(date, index.asked[id]);
     $('total').textContent = num(index.totals[id]);
+    $('hold').hidden = calm || id === 'poster';
     $('figure').classList.toggle('exact', !!m.exact);
     document.documentElement.style.setProperty('--cover-strip', `${$('words').offsetHeight}px`);
     map.getSource('mine').setData(points([]));
@@ -239,10 +252,12 @@
     const all = []; for (let i = 0; i < dots.length; i += 2) all.push([dots[i] / 1e5, dots[i + 1] / 1e5]);
     map.getSource('homes').setData(points(all));
     if (id === 'poster') spots = spots.filter((p) => p.name === 'Cape Cod'); else list();
-    // every map opens close up, at the first place of its flight
-    show(spots[0].box, false);
+    // every map opens close up and flies by itself, also behind the words of the cover
+    show(spots[from].box, false);
     label();
-    if (go) { visit(0); play(!calm); }
+    if (id === 'poster') return;
+    visit(from);
+    play(!calm, 3000);
   };
 
   const popup = new maplibregl.Popup({ closeButton: false, offset: 10, maxWidth: '280px' });
@@ -273,6 +288,7 @@
     if (b.closest('#list')) { play(false); visit(+b.dataset.i); }
   });
   $('start').addEventListener('click', () => open(now, true));
+  $('hold').addEventListener('click', () => { if (stop === spots.length - 1) stop = -1; play(!playing, 0); });
   $('home').addEventListener('click', () => open(now, false));
   addEventListener('hashchange', () => { const id = location.hash.slice(1).split('/')[0]; if (MAPS[id] && id !== now) open(id, started()); });
   addEventListener('resize', () => { map.resize(); if (now === 'poster' && started()) poster(place); else show(spots[Math.max(stop, 0)].box, false); });
