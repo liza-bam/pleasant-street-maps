@@ -45,7 +45,7 @@ body.started #key { flex-flow: row wrap; gap: var(--s1) 10px; margin: 0; }
 .tabs button { flex: none; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: var(--s2); padding: 0 0 var(--s3); }
 .tabs .marks { flex: none; width: auto; margin: 0; }
 .hero-note a { color: inherit; }
-/* the percent collected: the whole bar is Airbnb, the filled part is ours */
+/* a part of a whole: the whole bar is everything, the filled part is ours */
 .order { display: flex; gap: var(--s2); }
 .order[hidden] { display: none; }
 .order .btn { flex: 1; min-height: 36px; padding: 0 var(--s2); font-size: var(--f-m); }

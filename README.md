@@ -17,6 +17,10 @@ Dogs come from the house rules on pleasant.vacations, known only for some homes.
 
 How much we've collected is our homes in a state as a percent of its active Airbnb listings (`airbnb.json`, read once from the state pages of [AirROI](https://www.airroi.com/airbnb-data/united-states), its estimates for the 12 months to November 2026). It compares two counts; the homes are not matched one by one.
 
+## On pleasant.vacations
+
+`node pleasant.mjs <folder>` counts the homes again and puts the maps for [pleasant.vacations/maps/](https://pleasant.vacations/maps/) into a folder. The site's deploy runs it on every push. How much we've collected (`collected.js`, `airbnb.json`) stays out.
+
 ## Look at it here
 
     node build.mjs
@@ -24,4 +28,4 @@ How much we've collected is our homes in a state as a percent of its active Airb
 
 ## Files
 
-`tokens.css`, `header.css` and `story.css` are the map story's own styles. `skin.css` puts Pleasant Street's colors, type and corners on top, and `maps.css` adds what the other maps need. States are drawn by `map.js`, the other maps by `maps.js`.
+`tokens.css`, `header.css` and `story.css` are the map story's own styles. `skin.css` puts Pleasant Street's colors, type and corners on top, and `maps.css` adds what the other maps need. States are drawn by `map.js` (with `collected.js` for how much we've collected), the other maps by `maps.js`.
