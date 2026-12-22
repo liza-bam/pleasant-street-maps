@@ -2,8 +2,10 @@
 
 Maps made from the vacation homes on [pleasant.vacations](https://pleasant.vacations/).
 
-- `index.html`: the states, colored by how many homes each has, and how much is missing next to the Census count of vacation homes.
-- `maps.html`: homes by the sea, one house one owner, dogs, hot tubs, pools, ski, and a poster for any place. Every map opens close up and flies from place to place by itself, unless the visitor asked for reduced motion.
+The site has two pages, one for us and one for them.
+
+- `index.html`, For Us: the states, colored by how many homes each has, and how much is missing next to the Census count of vacation homes.
+- `maps.html`, For Them: homes by the sea, one house one owner, dogs, hot tubs, pools, ski, and a poster for any place. Every map opens close up and flies from place to place by itself, unless the visitor asked for reduced motion.
 
 ## Numbers
 

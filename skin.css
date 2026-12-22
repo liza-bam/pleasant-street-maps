@@ -44,6 +44,11 @@ body.started #key { flex-flow: row wrap; gap: var(--s1) 10px; margin: 0; }
 .tabs { position: static; width: auto; height: 100%; padding: 0; visibility: inherit; opacity: 1; transform: none; border: 0; flex-direction: row; gap: var(--s4); overflow: visible; }
 .tabs button { flex: none; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: var(--s2); padding: 0 0 var(--s3); }
 .tabs .marks { flex: none; width: auto; margin: 0; }
+/* the two pages of the site: one for us, one for them */
+.site-header .sides a { border-block: 4px solid transparent; color: var(--on-deep); font-size: var(--f-xl); font-weight: 700; white-space: nowrap; }
+.site-header .sides a:hover { border-bottom-color: var(--on-deep); }
+.site-header .sides a[aria-current] { border-bottom-color: var(--sea); }
+@media (max-width: 760px) { .site-header .sides a { font-size: var(--f-l); } }
 /* the name and the count of a state, on the map */
 .name { font: 400 var(--f-s)/1.15 var(--font-ui); color: var(--ink); text-align: center; pointer-events: none; }
 .name b { display: block; font-weight: 700; color: inherit; }
