@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pleasant Street maps</title>
+<meta name="claude:search" content="Five maps made from the vacation homes on pleasant.vacations: hot tubs, homes by the sea with a flight along the coast, pools, ski, and a poster for any destination where a host can mark their own house. Turquoise map story, dots on a map.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="header.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="skin.css">
+<link rel="stylesheet" href="maps.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="home" href="https://lazy.vacations/"><img src="lazy-logo.svg" alt="LAZY" width="76" height="44"></a>
+  <div class="top-right"><a href="https://pleasant.vacations/">Open the live map</a></div>
+</header>
+<section class="cover" id="cover" aria-labelledby="title">
+  <div class="cover-text" id="words">
+    <h1 id="title"></h1>
+    <div class="hero-figure" id="figure"><span class="least">At least</span><span class="big" id="total"></span><span class="what" id="what"></span></div>
+    <button type="button" class="start" id="start"></button>
+    <p class="hero-note" id="note"></p>
+  </div>
+</section>
+<main class="viewer">
+  <nav class="chapters" aria-label="Maps">
+    <button type="button" class="home" id="home" aria-label="Back to the cover" title="Back to the cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6.5 9.5v10h11v-10"/></svg></button>
+    <div class="tabs" id="tabs"></div>
+  </nav>
+  <div class="stage" id="stage">
+    <div class="sheet" id="sheet">
+      <div id="map" role="group" aria-label="Map of the United States with a dot for each home"></div>
+      <div class="caption" id="caption"><p class="caption-name"></p><p class="caption-state"></p><p class="caption-count"></p><p class="caption-site">pleasant.vacations</p></div>
+    </div>
+    <p class="stage-msg" id="msg" role="status"></p>
+  </div>
+  <aside class="panel"><div class="steps" tabindex="-1"><div class="scrolly-card" id="card"></div></div></aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/dist/pmtiles.js"></script>
+<script src="maps.js"></script>
+</body>
+</html>

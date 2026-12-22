@@ -1,0 +1,4 @@
+data/
+base/
+node_modules/
+package*.json

@@ -1,0 +1,66 @@
+/* Pleasant Street over the Mozambique story system. tokens.css, header.css and story.css are its files, unchanged;
+   only the values and shapes that Pleasant Street sets differently are here. */
+@font-face { font-family: "Noto Serif"; font-weight: 400 900; font-display: swap; src: url(noto-serif-latin.woff2) format("woff2"); }
+body:not(.still) {
+  --font-ui: "Noto Serif", Georgia, serif; --font-text: var(--font-ui); --font-head: var(--font-ui);
+  --sea: #74e3d1; --neighbour: #74e3d1; --deep: #046362; --panel: #ffffff; --line: #e4e7e6; --hover: #e8ebea; --tip: #ffffff;
+  --shadow: 0 2px 10px rgb(13 43 46 / .10); --shadow-up: 0 6px 18px rgb(13 43 46 / .16);
+  --ink: #17363c; --ink-2: #17363c; --mute: #5a6f70; --accent: #057d7b; --on-accent: #ffffff;
+  --action: #ea073f; --action-hover: #c40535; --here: #74e3d1; --border: #74e3d1;
+  --on-deep: #ffffff; --on-deep-2: #c9efe7; --line-deep: #3b8a87; --hover-deep: #057d7b;
+  /* how many homes: pink where there is work to do, green where there are plenty, darker is more */
+  --n0: #f9426f; --n1: #fdb3c5; --n2: #ffffff; --n3: #c9efe7; --n4: #3bae99; --n5: #057d7b; --n6: #035a5c; --n7: #023a40; --n8: #011a20;
+  /* the story's other controls and charts, in the same greens */
+  --c2: #057d7b; --c3: #046362; --people-0: #3bae99; --people-1: #057d7b; --people-2: #033f42;
+  --radius: 12px; --radius-button: 8px; --top: 60px;
+  --f-cover: clamp(40px, 4.4vw, 80px); --lh-cover: 1.05; --cover-w: clamp(300px, 27vw, 520px);
+}
+.cover h1, .hero-figure .big { font-weight: 700; letter-spacing: 0; }
+.cover-text { gap: 28px; }
+.cover::before { display: none; } /* the map starts right of the words, so they need no veil */
+.start, .btn { border-radius: var(--radius-button); font-weight: 700; }
+.start { background: var(--action); color: #fff; box-shadow: var(--shadow); }
+.start:hover { background: var(--action-hover); }
+.legend { border: 0; border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--s3) var(--s4); }
+.legend .title { font-weight: 700; }
+.sw { border-radius: 4px; }
+.none-yet, .sw.none-yet { box-shadow: inset 0 0 0 1px var(--line); }
+.panel > .steps { border-radius: var(--radius); clip-path: none; padding-bottom: var(--s4); }
+.hbars .bar { border-radius: 4px; }
+.hbars button { min-height: 28px; grid-template-columns: 11em minmax(0, 1fr) 4em; }
+.hbars .n .sw { margin-right: var(--s2); }
+.site-header { background: var(--deep); border: 0; }
+.site-header img { height: 44px; display: block; }
+body:not(.started, .still) #key li { display: flex; gap: 6px; }
+body:not(.started, .still) .legend ul { flex-flow: row wrap; gap: 6px 14px; }
+body:not(.started, .still) .legend { box-shadow: none; }
+@media (min-width: 761px) { body:not(.started, .still) .legend { flex-wrap: nowrap; max-width: calc(100% - 2 * var(--s4)); } }
+body:not(.started, .still) .legend li > .sw + span:not(.sw) { margin: 0; min-width: 0; }
+/* the key is one line of a card at the lower right, so it covers neither the map nor the list in the ocean */
+body.started .legend { top: auto; bottom: var(--s4); width: auto; max-width: calc(100% - var(--panel-w) - 3 * var(--s4)); display: flex; align-items: center; gap: var(--s4); font-size: var(--f-s); }
+body.started #key { flex-flow: row wrap; gap: var(--s1) 10px; margin: 0; }
+#key li { flex-wrap: nowrap; white-space: nowrap; }
+/* one chapter so far: its tab stays in the bar at every width */
+.tabs { position: static; width: auto; height: 100%; padding: 0; visibility: inherit; opacity: 1; transform: none; border: 0; flex-direction: row; overflow: visible; }
+.tabs button { flex: none; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: var(--s2); padding: 0 0 var(--s3); }
+.tabs .marks { flex: none; width: auto; margin: 0; }
+/* the name and the count of a state, on the map */
+.name { font: 400 var(--f-s)/1.15 var(--font-ui); color: var(--ink); text-align: center; pointer-events: none; }
+.name b { display: block; font-weight: 700; color: inherit; }
+.name.light { color: #fff; }
+.name:not(.side) { text-shadow: 0 0 2px var(--sw), 0 0 2px var(--sw), 0 0 3px var(--sw); }
+.name.side { display: flex; gap: 6px; white-space: nowrap; }
+.small .name:not(.side) span { display: none; }
+.tiny .name { font-size: 9px; }
+.tiny .name.side { display: none; }
+/* an upright tablet: the words stand clear of the key's line at the foot */
+@media (orientation: portrait) and (min-width: 761px) { .cover-text { bottom: 104px; } }
+@media (max-width: 760px) {
+  .cover h1 { font-size: 32px; }
+  .hero-note { font-size: var(--f-s); }
+  .start { background: var(--action); color: #fff; }
+  .start:hover { background: var(--action-hover); }
+  body:not(.started, .still) .legend { right: var(--s2); justify-content: flex-start; }
+  body.started .legend { inset: var(--s2) var(--s2) auto; max-width: none; display: block; }
+  body.started #key { display: grid; grid-template-columns: repeat(3, auto); gap: 2px var(--s2); margin-top: var(--s1); }
+}

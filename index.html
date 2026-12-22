@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pleasant Street homes by state</title>
+<meta name="claude:search" content="A map of the United States where each state is colored by how many Pleasant Street vacation homes it has, from none to over 50,000. It opens on a cover with the map behind the title; the button opens the map with a list of states, fewest homes first. Turquoise map story, a choropleth coverage map.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="header.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="skin.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="home" href="https://lazy.vacations/"><img src="lazy-logo.svg" alt="LAZY" width="76" height="44"></a>
+  <div class="top-right"><a href="https://pleasant.vacations/">Open the live map</a></div>
+</header>
+<section class="cover" id="cover" aria-labelledby="title">
+  <div class="cover-text" id="words">
+    <h1 id="title">Where Pleasant Street Has Homes</h1>
+    <div class="hero-figure"><span class="big" id="total"></span><span class="what" id="what"></span></div>
+    <button type="button" class="start" id="start">See the states</button>
+    <p class="hero-note">Homes on pleasant.vacations on <span id="date"></span>, including those without a point on the map.</p>
+  </div>
+</section>
+<main class="viewer">
+  <nav class="chapters" aria-label="Chapters">
+    <button type="button" class="home" id="home" aria-label="Back to the cover" title="Back to the cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6.5 9.5v10h11v-10"/></svg></button>
+    <div class="tabs"><button type="button" aria-current="true">Homes by State<span class="marks"><i class="on"></i></span></button></div>
+  </nav>
+  <div class="stage">
+    <div id="map" role="group" aria-label="Map of the United States, states colored by number of homes"></div>
+    <div class="legend"><p class="title">Homes</p><ul id="key"></ul></div>
+    <p class="stage-msg" id="msg" role="status"></p>
+  </div>
+  <aside class="panel"><div class="steps" tabindex="-1"><div class="scrolly-card">
+    <h2>Fewest Homes First</h2>
+    <div class="hbars" id="list"></div>
+  </div></div></aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.js"></script>
+<script src="map.js"></script>
+</body>
+</html>
