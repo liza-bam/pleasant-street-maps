@@ -93,23 +93,30 @@ for (const h of homes) h.place = (!h.astray && placeOf.get(`${h.destination}|${h
 rmSync(new URL('data', import.meta.url), { recursive: true, force: true });
 mkdirSync(new URL('data/homes', import.meta.url), { recursive: true });
 
+// what each home is, one bit for each map, so one map can be filtered by the others
+const kinds = Object.keys(says);
+for (const h of all) h.has = kinds.reduce((bits, k, i) => bits | (says[k](h) ? 1 << i : 0), 0);
+const stateOf = (h) => h.place?.state ?? h.state, ids = [...new Set(homes.map(stateOf))].sort();
+
 const totals = {};
-for (const [theme, test] of Object.entries(says)) {
-  const found = all.filter(test), dots = found.filter((h) => h.lat != null);
-  const places = [...group(dots, (h) => h.place)].map(([p, list]) => ({ name: p.name, state: p.state, n: list.length, at: [middle(list, 0), middle(list, 1)], box: box(list) })).sort((a, b) => b.n - a.n);
+for (const [i, theme] of kinds.entries()) {
+  const found = all.filter((h) => h.has & 1 << i), dots = found.filter((h) => h.lat != null);
+  const grouped = group(dots, (h) => h.place), order = [...grouped.keys()].sort((a, b) => grouped.get(b).length - grouped.get(a).length), row = new Map(order.map((p, i) => [p, i]));
+  const places = order.map((p) => [p, grouped.get(p)]).map(([p, list]) => ({ name: p.name, state: p.state, n: list.length, at: [middle(list, 0), middle(list, 1)], box: box(list) }));
   totals[theme] = found.length;
-  write(theme, { places, dots: dots.flatMap((h) => [Math.round(h.lng * 1e5), Math.round(h.lat * 1e5)]) });
+  // six numbers for a dot: its point, its place, its state, what it is, how many guests (0: not known)
+  write(theme, { places, dots: dots.flatMap((h) => [Math.round(h.lng * 1e5), Math.round(h.lat * 1e5), row.get(h.place) ?? -1, ids.indexOf(stateOf(h)), h.has, h.guests ?? 0]) });
   console.log(theme, found.length, 'on the map', dots.length, places.slice(0, 6).map((p) => `${p.name} ${p.n}`).join(', '));
 }
 
 // every home with its name, in squares that split until each file is small
 const cells = [];
 const split = (list, z, x, y) => {
-  if (list.length <= MOST || z === 14) { cells.push([z, x, y]); return write(`homes/${z}-${x}-${y}`, list.map((h) => [+h.lng.toFixed(5), +h.lat.toFixed(5), h.name, h.id])); }
+  if (list.length <= MOST || z === 14) { cells.push([z, x, y]); return write(`homes/${z}-${x}-${y}`, list.map((h) => [+h.lng.toFixed(5), +h.lat.toFixed(5), h.name, h.id, h.has, h.guests ?? 0])); }
   for (const [k, part] of group(list, (h) => square(h, z + 1).join())) split(part, z + 1, ...k.split(',').map(Number));
 };
 const square = (h, z) => { const n = 2 ** z, s = Math.sin(h.lat * rad); return [Math.floor((h.lng + 180) / 360 * n), Math.floor((.5 - Math.log((1 + s) / (1 - s)) / 4 / Math.PI) * n)]; };
 split(homes, 0, 0, 0);
 write('states', { date: manifest.publishedAt, counts: (await json(manifest.summary)).states });
-write('index', { date: manifest.publishedAt, onMap: homes.length, totals, asked: { dogs: all.filter((h) => h.pets).length }, cells, places: [...destinations, ...named].map(({ name, state, box }) => [name, state, box]).sort((a, b) => a[0].localeCompare(b[0])) });
+write('index', { date: manifest.publishedAt, onMap: homes.length, totals, kinds, states: ids, asked: { dogs: all.filter((h) => h.pets).length }, cells, places: [...destinations, ...named].map(({ name, state, box }) => [name, state, box]).sort((a, b) => a[0].localeCompare(b[0])) });
 console.log(all.length, 'homes,', homes.length, 'on the map,', cells.length, 'files,', destinations.length + named.length, 'places');

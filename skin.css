@@ -46,10 +46,11 @@ body.started #key { flex-flow: row wrap; gap: var(--s1) 10px; margin: 0; }
 .tabs .marks { flex: none; width: auto; margin: 0; }
 .hero-note a { color: inherit; }
 /* a part of a whole: the whole bar is everything, the filled part is ours */
-.order { display: flex; gap: var(--s2); }
-.order[hidden] { display: none; }
-.order .btn { flex: 1; min-height: 36px; padding: 0 var(--s2); font-size: var(--f-m); }
-.order .btn[aria-pressed="true"] { background: var(--deep); border-color: transparent; color: var(--on-deep); }
+.order, .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.order:has(:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+.order .btn, .chips .btn { flex: 1 0 auto; min-height: 36px; padding: 0 var(--s2); font-size: var(--f-m); }
+.chips .btn { flex: none; padding: 0 var(--s3); }
+:is(.order, .chips) .btn[aria-pressed="true"] { background: var(--deep); border-color: transparent; color: var(--on-deep); }
 [data-view=collected] .hbars button { grid-template-columns: auto 1fr auto; gap: 4px var(--s2); padding: 6px 0; }
 .hbars button > b { font-weight: 700; }
 .hbars .whole { grid-column: 1 / -1; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--mute); }
@@ -59,6 +60,15 @@ body.started #key { flex-flow: row wrap; gap: var(--s1) 10px; margin: 0; }
 [data-view=collected] .small .name:not(.side) b { display: none; }
 [data-view=collected] .small .name:not(.side) span { display: block; font-size: var(--f-s); }
 [data-view=collected] .tiny .name:not(.side) span { font-size: 9px; }
+/* the filters */
+.pair { display: flex; gap: var(--s2); }
+.field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s1); font-size: var(--f-m); }
+.field :is(input, select) { font: inherit; font-size: var(--f-l); color: var(--ink); width: 100%; min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--mute); border-radius: var(--radius-button); background: #fff; }
+.scrolly-card .count { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--f-m); font-weight: 700; color: var(--ink); }
+.scrolly-card .count[hidden] { display: none; }
+.count button { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.count button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.name.out { visibility: hidden; }
 /* the two pages of the site: one for us, one for them */
 .site-header .sides a { border-block: 4px solid transparent; color: var(--on-deep); font-size: var(--f-xl); font-weight: 700; white-space: nowrap; }
 .site-header .sides a:hover { border-bottom-color: var(--on-deep); }

@@ -20,8 +20,18 @@ body:not(.still) { --land: #ffffff; --road: #d3e2df; --edge: #a9c4c0; --cover-w:
 .place { font: 700 var(--f-m)/1.15 var(--font-ui); color: var(--ink); text-align: center; pointer-events: none; white-space: nowrap;
   text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff, 0 0 6px #fff; }
 .place span { display: block; font-weight: 400; font-size: var(--f-s); }
-.field { display: flex; flex-direction: column; gap: var(--s1); font-size: var(--f-m); }
-.field input { font: inherit; font-size: var(--f-l); color: var(--ink); min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--mute); border-radius: var(--radius-button); background: #fff; }
+.steps .sift { border: 0; }
+.steps .sift summary { min-height: 32px; font-size: var(--f-m); font-weight: 700; }
+.steps .sift summary::after { content: '+'; font-size: var(--f-l); }
+.steps .sift[open] summary::after { content: '–'; }
+/* the list moves with the flight, the filters stay */
+@media (min-width: 761px) {
+  .panel > .steps { display: flex; }
+  #card { flex: 1; min-width: 0; min-height: 0; }
+  #card > :not(#list) { flex: none; }
+  #list { position: relative; flex: 0 1 auto; min-height: 160px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--mute) transparent; }
+}
+.sift .chips { margin-top: var(--s2); }
 .found { display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; }
 .found:empty { display: none; }
 .found button { all: unset; cursor: pointer; padding: var(--s2) var(--s3); border-radius: 4px; font-size: var(--f-m); line-height: var(--lh-note); }

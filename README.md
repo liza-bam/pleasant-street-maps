@@ -7,6 +7,8 @@ The site has two pages, one for us and one for them.
 - `index.html`, For Us: the states, colored by how many homes each has, and how much of Airbnb's number we have collected.
 - `maps.html`, For Them: homes by the sea, one house one owner, dogs, hot tubs, pools, ski, and a poster for any place. Every map opens close up and flies from place to place by itself, unless the visitor asked for reduced motion.
 
+Every list can be sorted, and every map filtered: the states by region and by range, the other maps by state, number of guests and by what the homes also are (by the sea, dogs, hot tub, pool, ski, one owner). The poster counts only the homes that pass its filters.
+
 ## Numbers
 
 `node build.mjs` reads the homes that pleasant.vacations shows now and writes `data/`. GitHub Actions runs it every hour and on every push to `main`, then puts the site on GitHub Pages. `data/` is not kept in the repository.

@@ -6,6 +6,7 @@
   const NUDGE = { FL: [-2.6, -1.2], MI: [.4, -.9], LA: [-.75, .2], ID: [0, -1], HI: [-2.2, .6], CA: [-.4, 0], KY: [.4, .1], SC: [0, -.3], NC: [.2, -.1], WV: [-.35, -.15], VA: [.75, 0], IL: [-.35, 0], IN: [.2, 0] };
   // these labels stand on the water beside the state
   const AFLOAT = ['HI', 'FL'];
+  const REGIONS = { Northeast: 'CT MA ME NH NJ NY PA RI VT', Midwest: 'IA IL IN KS MI MN MO ND NE OH SD WI', South: 'AL AR DC DE FL GA KY LA MD MS NC OK SC TN TX VA WV', West: 'AK AZ CA CO HI ID MT NM NV OR UT WA WY' };
   const $ = (id) => document.getElementById(id);
   const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
   const label = (s) => s.id === 'DC' ? 'Washington, DC' : s.name;
@@ -31,12 +32,18 @@
       note: `Homes on pleasant.vacations on ${data.date}, including those without a point on the map.`,
       key: 'Homes', classes: COUNT, by: 'n', short: (s) => num(s.n), tip: (s) => homes(s.n),
       row: (s, bar, square, most) => `<span class="n">${square}${label(s)}</span><span>${bar(100 * s.n / most)}</span><span class="v">${num(s.n)}</span>`,
-      orders: [{ list: 'Fewest Homes First', order: (a, b) => a.n - b.n }] },
+      orders: [
+        { tab: 'Fewest', list: 'Fewest Homes First', order: (a, b) => a.n - b.n },
+        { tab: 'Most', list: 'Most Homes First', order: (a, b) => b.n - a.n },
+      ] },
   };
   VIEWS.collected = await collected({ json, states, sum, num, label, date: data.date });
-  let view = VIEWS.states, turn = 0;
+  for (const v of Object.values(VIEWS)) v.orders.push({ tab: 'A to Z', list: 'States from A to Z', order: (a, b) => label(a).localeCompare(label(b)) });
+  let view = VIEWS.states, turn = 0, region = '', range = '';
   const shade = (classes, i) => classes[i][2] ?? i;
-  const cls = (s) => shade(view.classes, view.classes.findLastIndex(([from]) => s[view.by] >= from));
+  const rank = (s) => view.classes.findLastIndex(([from]) => s[view.by] >= from);
+  const cls = (s) => shade(view.classes, rank(s));
+  const passes = (s) => (!region || REGIONS[region].includes(s.id)) && (range === '' || rank(s) === +range);
 
   const map = new maplibregl.Map({ container: 'map', attributionControl: false, renderWorldCopies: false, interactive: false, fadeDuration: 0,
     style: { version: 8, sources: {}, layers: [{ id: 'sea', type: 'background', paint: { 'background-color': css('--sea') } }] } });
@@ -65,13 +72,17 @@
   const list = () => {
     const { orders } = view, { list: heading, order } = orders[turn], most = Math.max(...states.map((s) => s.n));
     $('heading').textContent = heading;
-    $('order').hidden = orders.length < 2;
     $('order').innerHTML = orders.map((o, i) => `<button type="button" class="btn" data-i="${i}" aria-pressed="${i === turn}">${o.tab}</button>`).join('');
-    $('list').innerHTML = states.toSorted(order).map((s) => {
+    const kept = states.filter(passes), all = kept.length === states.length;
+    $('count').hidden = all;
+    $('count').firstElementChild.textContent = `${kept.length} ${kept.length === 1 ? 'state' : 'states'}, ${homes(kept.reduce((n, s) => n + s.n, 0))}`;
+    map.setPaintProperty('states', 'fill-opacity', all ? 1 : ['case', ['in', ['get', 'id'], ['literal', kept.map((s) => s.id)]], 1, .2]);
+    for (const [i, m] of marks.entries()) m.getElement().classList.toggle('out', !passes(states[i]));
+    $('list').innerHTML = kept.sort(order).map((s) => {
       const c = cls(s), white = c === 2 ? 'none-yet' : '', color = `--sw:var(--n${c})`, bar = (width) => `<span class="bar ${white}" style="${color};width:${s.n && `max(2px, ${width}%)`}"></span>`;
       const square = `<i class="sw ${white}" style="${color}"></i>`;
       return `<button type="button" data-id="${s.id}" aria-pressed="false">${view.row(s, bar, square, most)}</button>`;
-    }).join('');
+    }).join('') || '<p>No states like this.</p>';
   };
   const draw = (id) => {
     view = VIEWS[id];
@@ -82,8 +93,10 @@
     $('tabs').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button type="button" data-id="${k}"${k === id ? ' aria-current="true"' : ''}>${v.tab}<span class="marks"><i class="on"></i></span></button>`).join('');
     $('key-title').textContent = view.key;
     $('key').innerHTML = view.classes.map(([, label], i) => `<li><span class="sw ${shade(view.classes, i) === 2 ? 'none-yet' : ''}" style="--sw:var(--n${shade(view.classes, i)})"></span><span>${label}</span></li>`).join('');
-    turn = 0;
-    list();
+    turn = 0; region = ''; range = '';
+    $('region').value = '';
+    $('range').innerHTML = `<option value="">All</option>${view.classes.map(([, label], i) => `<option value="${i}">${label}</option>`).join('')}`;
+    $('range-name').textContent = view.key;
     map.setPaintProperty('states', 'fill-color', color(view));
     for (const m of marks) m.remove();
     marks = states.map((s) => {
@@ -93,9 +106,11 @@
       el.innerHTML = `${side >= 0 ? '<i class="sw"></i>' : ''}<b>${s.id}</b><span>${view.short(s)}</span>`;
       return new maplibregl.Marker({ element: el, anchor: side >= 0 ? 'left' : 'center', offset: [0, side >= 0 ? side * 19 : 0] }).setLngLat(side >= 0 ? [-71, 39.6] : [s.at[0] + dx, s.at[1] + dy]).addTo(map);
     });
+    list();
     strip();
     frame();
   };
+  $('region').innerHTML = `<option value="">All</option>${Object.keys(REGIONS).map((r) => `<option>${r}</option>`).join('')}`;
   draw(['#collected', '#missing'].includes(location.hash) ? 'collected' : 'states');
   document.body.dataset.map = 'ready';
 
@@ -117,6 +132,10 @@
   const go = (open) => { document.body.classList.toggle('started', open); choose(); map.resize(); frame(true); };
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { choose(); draw(b.dataset.id); } });
   $('order').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { choose(); turn = +b.dataset.i; list(); } });
+  const sift = () => { region = $('region').value; range = $('range').value; choose(); list(); };
+  $('region').addEventListener('change', sift);
+  $('range').addEventListener('change', sift);
+  $('clear').addEventListener('click', () => { $('region').value = $('range').value = ''; sift(); });
   $('start').addEventListener('click', () => go(true));
   $('home').addEventListener('click', () => go(false));
   addEventListener('resize', () => { strip(); map.resize(); frame(); });
