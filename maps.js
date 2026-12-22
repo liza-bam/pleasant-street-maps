@@ -140,10 +140,11 @@
   pinned.className = 'mine'; pinned.textContent = 'My house is on this map';
   const pin = new maplibregl.Marker({ element: pinned, anchor: 'bottom', offset: [0, -16] });
   const mark = (h) => {
+    const spot = h.slice(0, 2);
     mine = h;
-    map.getSource('mine').setData(points([h]));
-    pin.setLngLat(h).addTo(map);
-    const { x } = map.project(h), w = $('map').clientWidth;
+    map.getSource('mine').setData(points([spot]));
+    pin.setLngLat(spot).addTo(map);
+    const { x } = map.project(spot), w = $('map').clientWidth;
     pin.setOffset([Math.max(110 - x, 0) + Math.min(w - 110 - x, 0), -16]);
     $('house').value = h[2]; $('houses').innerHTML = '';
   };
@@ -240,7 +241,7 @@
     if (!near.length) return;
     if (now === 'poster') return mark(near[0]);
     const same = near.filter((h) => h[0] === near[0][0] && h[1] === near[0][1]).length - 1;
-    popup.setLngLat(near[0]).setHTML(`<b>${text(near[0][2])}</b>${same ? `and ${num(same)} more at this point<br>` : ''}<a href="https://pleasant.vacations/?listing=${near[0][3]}" target="_blank" rel="noopener">See it on Pleasant Street</a>`).addTo(map);
+    popup.setLngLat(near[0].slice(0, 2)).setHTML(`<b>${text(near[0][2])}</b>${same ? `and ${num(same)} more at this point<br>` : ''}<a href="https://pleasant.vacations/?listing=${near[0][3]}" target="_blank" rel="noopener">See it on Pleasant Street</a>`).addTo(map);
   });
   const dist = ([x, y], p) => (x - p.lng) ** 2 + (y - p.lat) ** 2;
   map.on('mousemove', (e) => { map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point, { layers: ['homes'] }).length ? 'pointer' : ''; });
