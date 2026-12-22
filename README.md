@@ -2,14 +2,18 @@
 
 Maps made from the vacation homes on [pleasant.vacations](https://pleasant.vacations/).
 
-- `index.html`: the states, colored by how many homes each has.
-- `maps.html`: hot tubs, homes by the sea, pools, ski, and a poster for any place.
+- `index.html`: the states, colored by how many homes each has, and how much is missing next to the Census count of vacation homes.
+- `maps.html`: homes by the sea, one house one owner, dogs, kids, hot tubs, pools, ski, and a poster for any place. Every map opens close up and flies from place to place.
 
 ## Numbers
 
 `node build.mjs` reads the homes that pleasant.vacations shows now and writes `data/`. GitHub Actions runs it every three hours and on every push to `main`, then puts the site on GitHub Pages. `data/` is not kept in the repository.
 
 Hot tubs, pools and ski are counted from the names of the homes, so the real numbers are higher. The sea is measured to the Census Bureau's coastline (`coast.json`, made by `tools/coast.py`).
+
+Dogs and kids come from the house rules on pleasant.vacations, known only for some homes. One house, one owner means the only home on its own website, with no word of an inn or a company in its name or address.
+
+The Census count (`counties.json`, made by `tools/census.py`) is of homes kept for seasonal or occasional use. Many are never rented, so our share of it is not our share of rentals.
 
 ## Look at it here
 
@@ -18,4 +22,4 @@ Hot tubs, pools and ski are counted from the names of the homes, so the real num
 
 ## Files
 
-`tokens.css`, `header.css` and `story.css` are the map story's own styles. `skin.css` puts Pleasant Street's colors, type and corners on top, and `maps.css` adds what the five maps need. States are drawn by `map.js`, the five maps by `maps.js`.
+`tokens.css`, `header.css` and `story.css` are the map story's own styles. `skin.css` puts Pleasant Street's colors, type and corners on top, and `maps.css` adds what the other maps need. States are drawn by `map.js`, the other maps by `maps.js`.

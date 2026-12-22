@@ -32,7 +32,21 @@ const WARM = ['FL', 'SC', 'AL', 'GA', 'LA', 'MS', 'TX', 'DE', 'HI'];
 const says = {
   'hot-tubs': (h) => /hot[\s-]?tub|jacuzzi/i.test(h.name),
   pools: (h) => /\bpools?\b/i.test(h.name.replace(NOT_POOL, '')),
+  dogs: (h) => h.pets === 'yes' || h.pets === 'conditional',
+  kids: (h) => h.kids === 'yes' || h.kids === 'conditional',
   ski: (h) => /\bski(ing|ers?|resort|way|loft)?\b|\bslopes?\b|\bslope[\s-]?side/i.test(h.name) && !NOT_SKI.test(h.name) && !WARM.includes(h.state),
+};
+
+// one house, one owner: the only home on its own website, or on its own page of a site builder, with no word of an inn or a company in the name or address
+const BUILDERS = 'hospitable.rentals byhospitable.com guestybookings.com directstays.com holidayfuture.com lodgify.com ownerrez.com futurestay.com igms.com wixsite.com weebly.com wordpress.com directbyhost.com lazy.vacations staydirectly.com tripod.com webs.com blogspot.com godaddysites.com square.site bookeddirectly.com canva.site'.split(' ');
+const MANY = /\b(inns?|b ?& ?b'?s?|b and b|bed (and|&|n) breakfast|hotels?|motels?|hostels?|resorts?|realty|real estate|realtors?|rentals|properties|vacations|homes|houses|cottages|cabins|villas|condos|apartments|suites|rooms|units|campgrounds?|camp|camping|rv|park|glamping|yurts|lodging|lodges|management|llc|inc|group|company|stays|getaways|retreats|escapes|estates|hospitality|stables|plantation|village|marina|treehouses|domes|tents|chalets|bungalows|lofts|operator|team|gallery|club|restaurant|cuisine|dining|dinning|facilities|winery|vineyards?|guest ?house)\b/i;
+const MANY_SITES = /(inn|bnb|bandb|motel|hotel|resort|realty|realestate|rentals|properties|vacations|homes|cottages|cabins|villas|condos|suites|campground|lodging|management|group|stays|getaways|retreats|escapes|estates|hospitality|reservations|booking|llc)s?$|^(secure|book|reservations|reserve|rentals|stay)\./i;
+const site = (h) => { try { return new URL(h.websiteUrl).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const root = (s) => s.split('.').slice(-2).join('.');
+const sites = group(all, site), roots = group(all, (h) => root(site(h)));
+says['one-owner'] = (h) => {
+  const s = site(h), r = root(s), built = BUILDERS.includes(r);
+  return sites.get(s).length === 1 && (built || roots.get(r).length === 1) && /property$/.test(h.recordType) && !MANY.test(h.name) && !MANY_SITES.test(built ? s.split('.')[0] : s.replace(/\.[^.]+$/, ''));
 };
 
 // how far the sea is: the coastline cut into cells of .02 degrees, each home measured to the pieces round it
@@ -89,6 +103,21 @@ for (const [theme, test] of Object.entries(says)) {
   console.log(theme, found.length, 'on the map', dots.length, places.slice(0, 6).map((p) => `${p.name} ${p.n}`).join(', '));
 }
 
+// homes in each county; a point just off the simplified coast goes to the nearest county
+const { counties } = JSON.parse(readFileSync(new URL('counties.json', import.meta.url))), near = new Map(), inCounty = {};
+for (const c of counties) {
+  const x = c.rings.flat().map((p) => p[0]), y = c.rings.flat().map((p) => p[1]);
+  for (let i = Math.floor(Math.min(...x) - .3); i <= Math.max(...x) + .3; i++) for (let j = Math.floor(Math.min(...y) - .3); j <= Math.max(...y) + .3; j++) near.set(`${i},${j}`, [...near.get(`${i},${j}`) ?? [], c]);
+}
+const inside = (rings, [x, y]) => { let is = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) is = !is; return is; };
+const off = ({ rings }, p) => Math.min(...rings.map((r) => Math.min(...r.map((q) => km(q, p)))));
+for (const h of homes) {
+  const p = at(h), list = near.get(`${Math.floor(p[0])},${Math.floor(p[1])}`) ?? [];
+  const c = list.find((c) => inside(c.rings, p)) ?? list.map((c) => [off(c, p), c]).sort((a, b) => a[0] - b[0]).find(([d]) => d < 25)?.[1];
+  if (c) inCounty[c.id] = (inCounty[c.id] ?? 0) + 1;
+}
+write('counties', inCounty);
+
 // every home with its name, in squares that split until each file is small
 const cells = [];
 const split = (list, z, x, y) => {
@@ -98,5 +127,5 @@ const split = (list, z, x, y) => {
 const square = (h, z) => { const n = 2 ** z, s = Math.sin(h.lat * rad); return [Math.floor((h.lng + 180) / 360 * n), Math.floor((.5 - Math.log((1 + s) / (1 - s)) / 4 / Math.PI) * n)]; };
 split(homes, 0, 0, 0);
 write('states', { date: manifest.publishedAt, counts: (await json(manifest.summary)).states });
-write('index', { date: manifest.publishedAt, onMap: homes.length, totals, cells, places: [...destinations, ...named].map(({ name, state, box }) => [name, state, box]).sort((a, b) => a[0].localeCompare(b[0])) });
+write('index', { date: manifest.publishedAt, onMap: homes.length, totals, asked: { dogs: all.filter((h) => h.pets).length, kids: all.filter((h) => h.kids).length }, cells, places: [...destinations, ...named].map(({ name, state, box }) => [name, state, box]).sort((a, b) => a[0].localeCompare(b[0])) });
 console.log(all.length, 'homes,', homes.length, 'on the map,', cells.length, 'files,', destinations.length + named.length, 'places');

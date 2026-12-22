@@ -1,13 +1,18 @@
 (async () => {
   const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'Washington, DC', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
   const names = (date) => `Counted from the names of the homes on pleasant.vacations on ${date}. Many homes don’t say it in the name, so the real number is higher.`;
+  const asked = (what) => (date, n) => `From pleasant.vacations on ${date}. The rule about ${what} is known for ${num(n)} homes; the others are not on this map until we know.`;
   const MAPS = {
-    'hot-tubs': { tab: 'Hot Tubs', title: 'Hot Tub Country', what: 'homes with a hot tub', start: 'Find a hot tub', list: 'Most Hot Tubs First', dot: '--n0', note: names },
     'by-the-sea': { tab: 'By the Sea', title: 'Steps from the Sea', what: 'homes within 1 km of the sea', start: 'Fly along the coast', list: 'Along the Coast', dot: '--n0',
       note: (date) => `Homes on pleasant.vacations on ${date}, measured to the Census Bureau’s coastline, which goes into bays and harbors.` },
+    'one-owner': { tab: 'One Owner', title: 'One House, One Owner', what: 'homes with a website of their own', start: 'Fly to them', list: 'One House, One Owner', dot: '--n0', exact: true,
+      note: (date) => `Homes on pleasant.vacations on ${date} that are the only one on their website. Inns and companies are left out by their names, so a few may have slipped through.` },
+    dogs: { tab: 'Dogs', title: 'Bring the Dog', what: 'homes that welcome pets', start: 'Find a home', list: 'Most Dog-Friendly First', dot: '--n5', note: asked('pets') },
+    kids: { tab: 'Kids', title: 'Bring the Kids', what: 'homes that welcome children', start: 'Find a home', list: 'Most Homes for Kids First', dot: '--n0', note: asked('children') },
+    'hot-tubs': { tab: 'Hot Tubs', title: 'Hot Tub Country', what: 'homes with a hot tub', start: 'Find a hot tub', list: 'Most Hot Tubs First', dot: '--n0', note: names },
     pools: { tab: 'Pools', title: 'Pool Country', what: 'homes with a pool', start: 'Find a pool', list: 'Most Pools First', dot: '--n5', note: names },
     ski: { tab: 'Ski', title: 'Ski Weekend', what: 'homes for a ski weekend', start: 'Find a ski home', list: 'Most Ski Homes First', dot: '--n7', note: names },
-    poster: { tab: 'Your Poster', title: 'My House Is on This Map', what: 'homes on the map', start: 'Make a poster', dot: '--n5', note: (date) => `Homes with a point on pleasant.vacations on ${date}.` },
+    poster: { tab: 'Your Poster', title: 'My House Is on This Map', what: 'homes on the map', start: 'Make a poster', dot: '--n5', exact: true, note: (date) => `Homes with a point on pleasant.vacations on ${date}.` },
   };
   const US = [[-125.2, 24.2], [-66.6, 49.4]];
   const BASEMAP = 'https://maps.lazy.vacations/us-20260829.pmtiles';
@@ -25,21 +30,23 @@
   const live = new pmtiles.PMTiles(BASEMAP), deep = await live.getHeader().then((h) => h.maxZoom).catch(() => 0);
   const copy = deep ? null : await json('base/index.json'), parts = new Map();
   const part = (n) => { if (!parts.has(n)) parts.set(n, fetch(`base/${n}.bin`).then((r) => r.arrayBuffer())); return parts.get(n); };
-  maplibregl.addProtocol('base', async ({ url }) => {
-    const key = url.slice(7);
-    if (deep) return { data: (await live.getZxy(...key.split('/').map(Number)))?.data ?? new ArrayBuffer() };
-    if (!copy[key]) return { data: new ArrayBuffer() };
+  const read = async (key) => {
+    if (deep) return (await live.getZxy(...key.split('/').map(Number)))?.data ?? new ArrayBuffer();
+    if (!copy[key]) return new ArrayBuffer();
     const [n, from, size] = copy[key], bytes = (await part(n)).slice(from, from + size);
-    return { data: await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() };
-  });
+    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  };
+  // tiles are kept, so the next place of the flight can be read while the map is still at this one
+  const tiles = new Map();
+  const tileData = (key) => { if (!tiles.has(key)) { tiles.set(key, read(key).catch((e) => { tiles.delete(key); throw e; })); if (tiles.size > 400) tiles.delete(tiles.keys().next().value); } return tiles.get(key); };
+  maplibregl.addProtocol('base', async ({ url }) => ({ data: (await tileData(url.slice(7))).slice(0) }));
   const base = { source: 'base' }, grow = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
   const map = new maplibregl.Map({ container: 'map', attributionControl: false, renderWorldCopies: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 15,
     canvasContextAttributes: { antialias: true }, bounds: US,
     style: { version: 8, sources: { base: { type: 'vector', tiles: ['base://{z}/{x}/{y}'], maxzoom: deep || 9 }, homes: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }, mine: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } } },
       layers: [
-        // the basemap ends a little past the US: sea stands in for what is missing on the whole country, land close up
-        { id: 'ground', type: 'background', paint: { 'background-color': ['step', ['zoom'], css('--sea'), 7, css('--land')] } },
-        { id: 'land', type: 'fill', ...base, 'source-layer': 'earth', maxzoom: 7, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': css('--land'), 'fill-antialias': false } },
+        { id: 'ground', type: 'background', paint: { 'background-color': css('--sea') } },
+        { id: 'land', type: 'fill', ...base, 'source-layer': 'earth', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': css('--land'), 'fill-antialias': false } },
         { id: 'water', type: 'fill', ...base, 'source-layer': 'water', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': css('--sea') } },
         { id: 'streets', type: 'line', ...base, 'source-layer': 'roads', minzoom: 11, filter: ['==', ['get', 'kind'], 'minor_road'], paint: { 'line-color': css('--road'), 'line-width': grow(11, .3, 15, 3) } },
         { id: 'roads', type: 'line', ...base, 'source-layer': 'roads', minzoom: 7, filter: ['in', ['get', 'kind'], ['literal', ['highway', 'major_road']]], paint: { 'line-color': css('--road'), 'line-width': grow(7, .5, 11, 1.6, 15, 7) } },
@@ -60,6 +67,11 @@
     return phone() ? { top: 8, bottom: words.offsetHeight + 16, left: 8, right: 8 } : innerHeight > w ? { top: 16, bottom: words.offsetHeight + 130, left: 16, right: 16 } : { top: 24, bottom: 64, left: words.offsetLeft + words.offsetWidth + 24, right: 24 };
   };
   const show = (box, animate, maxZoom = 13) => map.fitBounds(box, { padding: room(), animate: animate && !calm, maxZoom, duration: 2600, curve: 1.3 });
+  const ahead = (box) => {
+    const c = map.cameraForBounds(box, { padding: room(), maxZoom: 13 }), z = Math.min(Math.floor(c.zoom), deep || 9), { x, y } = maplibregl.MercatorCoordinate.fromLngLat(c.center), n = 2 ** z, half = 2 ** (z - c.zoom) / 1024;
+    const w = $('map').clientWidth * half, h = $('map').clientHeight * half;
+    for (let i = Math.floor(x * n - w); i <= x * n + w; i++) for (let j = Math.floor(y * n - h); j <= y * n + h; j++) tileData(`${z}/${i}/${j}`).catch(() => {});
+  };
   const points = (list) => ({ type: 'FeatureCollection', features: list.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } })) });
 
   // every home in a box, by name
@@ -89,13 +101,13 @@
     if (x < -110) return 400 - y;
     if (['TX', 'LA', 'MS', 'AL'].includes(state)) return 200 - x;
     if (state === 'FL') return x > -81.75 && y > 25.12 ? 100 - y : y < 25.12 ? 100 - y + (-80 - x) : y < 29.2 && x > -83.3 ? 100 + y : 200 - x;
-    return y > 40.4 && y < 42.2 ? 57.8 + (-69.9 - x) * .4 : 100 - y;
+    return y > 40.4 && y < 42.2 ? 57.8 + (-69.9 - x) * .4 + (41.7 - y) * .2 : 100 - y;
   };
   const list = () => {
     const m = MAPS[now], most = Math.max(...spots.map((p) => p.n));
     const rows = now === 'by-the-sea' ? spots.filter((p) => p.n >= 100).sort((a, b) => along(a) - along(b)) : spots.slice(0, 60);
     spots = rows;
-    $('card').innerHTML = `<h2>${m.list}</h2>${now === 'by-the-sea' ? '<div class="tour"><button type="button" class="btn" id="back" aria-label="Previous place">‹</button><button type="button" class="btn" id="play">Fly along the coast</button><button type="button" class="btn" id="next" aria-label="Next place">›</button></div>' : ''}
+    $('card').innerHTML = `<h2>${m.list}</h2><div class="tour"><button type="button" class="btn" id="back" aria-label="Previous place">‹</button><button type="button" class="btn" id="play"></button><button type="button" class="btn" id="next" aria-label="Next place">›</button><button type="button" class="btn" id="whole">Whole country</button></div>
       <div class="hbars" id="list">${rows.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="false" title="${text(p.name)}, ${p.state}"><span class="n">${text(p.name)}, ${p.state}</span><span><span class="bar" style="width:max(2px, ${100 * p.n / most}%)"></span></span><span class="v">${num(p.n)}</span></button>`).join('')}</div>`;
   };
   const visit = (i) => {
@@ -105,11 +117,12 @@
     box.scrollTo({ top: b.offsetTop - box.clientHeight / 2, behavior: calm ? 'auto' : 'smooth' });
     popup.remove();
     show(spots[stop].box, true);
+    if (spots[stop + 1]) ahead(spots[stop + 1].box);
   };
-  const play = (on) => {
-    clearInterval(playing);
-    playing = on ? setInterval(() => stop === spots.length - 1 ? play(false) : visit(stop + 1), 4200) : 0;
-    if ($('play')) $('play').textContent = on ? 'Stop' : 'Fly along the coast';
+  const play = (on, wait = 1200) => {
+    clearTimeout(playing);
+    playing = on ? setTimeout(() => stop === spots.length - 1 ? play(false) : (visit(stop + 1), play(true, 4600)), wait) : 0;
+    if ($('play')) $('play').textContent = on ? 'Stop' : now === 'by-the-sea' ? 'Fly along the coast' : 'Fly on';
   };
 
   // the poster
@@ -202,12 +215,12 @@
     for (const b of $('tabs').children) b.dataset.id === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
     document.querySelector('#tabs [aria-current]').scrollIntoView({ block: 'nearest', inline: 'center' });
     document.title = `${m.title} | Pleasant Street`;
-    $('title').textContent = m.title; $('what').textContent = m.what; $('start').textContent = m.start; $('note').textContent = m.note(date);
+    $('title').textContent = m.title; $('what').textContent = m.what; $('start').textContent = m.start; $('note').textContent = m.note(date, index.asked[id]);
     $('total').textContent = num(index.totals[id]);
-    $('figure').classList.toggle('exact', id === 'poster');
+    $('figure').classList.toggle('exact', !!m.exact);
     document.documentElement.style.setProperty('--cover-strip', `${$('words').offsetHeight}px`);
     map.getSource('mine').setData(points([]));
-    const small = id === 'ski' ? 3.2 : id === 'by-the-sea' || id === 'poster' ? 1.3 : 1.9;
+    const small = id === 'ski' || id === 'one-owner' ? 3.2 : id === 'by-the-sea' || id === 'poster' ? 1.3 : 1.9;
     map.setPaintProperty('homes', 'circle-color', css(m.dot));
     map.setPaintProperty('homes', 'circle-opacity', ['interpolate', ['linear'], ['zoom'], 4, .55, 9, .85]);
     map.setPaintProperty('homes', 'circle-radius', grow(3, small, 7, small + 1, 11, 4, 15, 8));
@@ -220,15 +233,16 @@
       return poster(index.places.find((p) => `${p[0]}, ${p[1]}` === asked) ?? index.places.find((p) => p[0] === 'Cape Cod'));
     }
     history.replaceState(null, '', `#${id}`);
-    show(US, false);
     const { places, dots } = await json(`data/${id === 'poster' ? 'by-the-sea' : id}.json`);
     if (turn !== wanted) return;
-    spots = id === 'poster' ? [] : places.filter((p) => p.n > 1);
-    const list2 = []; for (let i = 0; i < dots.length; i += 2) list2.push([dots[i] / 1e5, dots[i + 1] / 1e5]);
-    map.getSource('homes').setData(points(list2));
-    if (id !== 'poster') list();
-    show(US, false);
+    spots = places.filter((p) => p.n > 1);
+    const all = []; for (let i = 0; i < dots.length; i += 2) all.push([dots[i] / 1e5, dots[i + 1] / 1e5]);
+    map.getSource('homes').setData(points(all));
+    if (id === 'poster') spots = spots.filter((p) => p.name === 'Cape Cod'); else list();
+    // every map opens close up, at the first place of its flight
+    show(spots[0].box, false);
     label();
+    if (go) { visit(0); play(!calm); }
   };
 
   const popup = new maplibregl.Popup({ closeButton: false, offset: 10, maxWidth: '280px' });
@@ -253,18 +267,19 @@
   $('card').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'play') { const on = !playing; if (on && stop < spots.length - 1) visit(stop + 1); return play(on); }
+    if (b.id === 'play') { if (stop === spots.length - 1) stop = -1; return play(!playing, 0); }
+    if (b.id === 'whole') { play(false); popup.remove(); return show(US, true); }
     if (b.id === 'next' || b.id === 'back') { play(false); return visit(b.id === 'next' ? stop + 1 : Math.max(stop, 0) - 1); }
     if (b.closest('#list')) { play(false); visit(+b.dataset.i); }
   });
   $('start').addEventListener('click', () => open(now, true));
   $('home').addEventListener('click', () => open(now, false));
   addEventListener('hashchange', () => { const id = location.hash.slice(1).split('/')[0]; if (MAPS[id] && id !== now) open(id, started()); });
-  addEventListener('resize', () => { map.resize(); if (now === 'poster' && started()) poster(place); else show(US, false); });
+  addEventListener('resize', () => { map.resize(); if (now === 'poster' && started()) poster(place); else show(spots[Math.max(stop, 0)].box, false); });
 
   index.totals.poster = index.onMap;
   await new Promise((ok) => map.loaded() ? ok() : map.once('load', ok));
   const first = location.hash.slice(1).split('/')[0];
-  await open(MAPS[first] ? first : 'hot-tubs', first === 'poster' && location.hash.includes('/'));
+  await open(MAPS[first] ? first : 'by-the-sea', first === 'poster' && location.hash.includes('/'));
   document.body.dataset.map = 'ready';
 })().catch((error) => { document.getElementById('msg').textContent = 'The map could not be drawn. Reload the page.'; throw error; });

@@ -18,24 +18,24 @@
 </header>
 <section class="cover" id="cover" aria-labelledby="title">
   <div class="cover-text" id="words">
-    <h1 id="title">Where Pleasant Street Has Homes</h1>
+    <h1 id="title"></h1>
     <div class="hero-figure"><span class="big" id="total"></span><span class="what" id="what"></span></div>
-    <button type="button" class="start" id="start">See the states</button>
-    <p class="hero-note">Homes on pleasant.vacations on <span id="date"></span>, including those without a point on the map.</p>
+    <button type="button" class="start" id="start"></button>
+    <p class="hero-note" id="note"></p>
   </div>
 </section>
 <main class="viewer">
   <nav class="chapters" aria-label="Chapters">
     <button type="button" class="home" id="home" aria-label="Back to the cover" title="Back to the cover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7M6.5 9.5v10h11v-10"/></svg></button>
-    <div class="tabs"><button type="button" aria-current="true">Homes by State<span class="marks"><i class="on"></i></span></button></div>
+    <div class="tabs" id="tabs"></div>
   </nav>
   <div class="stage">
     <div id="map" role="group" aria-label="Map of the United States, states colored by number of homes"></div>
-    <div class="legend"><p class="title">Homes</p><ul id="key"></ul></div>
+    <div class="legend"><p class="title" id="key-title"></p><ul id="key"></ul></div>
     <p class="stage-msg" id="msg" role="status"></p>
   </div>
   <aside class="panel"><div class="steps" tabindex="-1"><div class="scrolly-card">
-    <h2>Fewest Homes First</h2>
+    <h2 id="heading"></h2>
     <div class="hbars" id="list"></div>
   </div></div></aside>
 </main>
