@@ -1,4 +1,4 @@
-// How Much We've Collected: our homes as a percent of active Airbnb listings, as AirROI estimates them (airroi.com, 12 months to November 2026). map.js adds it to the states; it does not go to pleasant.vacations (pleasant.mjs)
+// How Much We've Collected: our homes as a percent of active Airbnb listings, as AirROI estimates them (airroi.com, 12 months to November 2026). map.js adds it to the states
 async function collected({ json, states, sum, num, label, date }) {
   // the last number is the color, when it is not the class's own
   const SHARE = [[0, 'Under 1%', 0], [1, '1 to 10%', 1], [10, '10 to 20%', 3], [20, '20 to 30%', 4], [30, '30 to 50%', 5], [50, 'Over 50%', 7]];

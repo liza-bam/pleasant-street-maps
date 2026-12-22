@@ -33,8 +33,7 @@
       row: (s, bar, square, most) => `<span class="n">${square}${label(s)}</span><span>${bar(100 * s.n / most)}</span><span class="v">${num(s.n)}</span>`,
       orders: [{ list: 'Fewest Homes First', order: (a, b) => a.n - b.n }] },
   };
-  // only where collected.js is loaded
-  if (window.collected) VIEWS.collected = await collected({ json, states, sum, num, label, date: data.date });
+  VIEWS.collected = await collected({ json, states, sum, num, label, date: data.date });
   let view = VIEWS.states, turn = 0;
   const shade = (classes, i) => classes[i][2] ?? i;
   const cls = (s) => shade(view.classes, view.classes.findLastIndex(([from]) => s[view.by] >= from));
@@ -97,7 +96,7 @@
     strip();
     frame();
   };
-  draw(VIEWS.collected && ['#collected', '#missing'].includes(location.hash) ? 'collected' : 'states');
+  draw(['#collected', '#missing'].includes(location.hash) ? 'collected' : 'states');
   document.body.dataset.map = 'ready';
 
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14 });

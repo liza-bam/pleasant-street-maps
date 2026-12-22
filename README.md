@@ -19,7 +19,7 @@ How much we've collected is our homes in a state as a percent of its active Airb
 
 ## On pleasant.vacations
 
-`node pleasant.mjs <folder>` counts the homes again and puts the maps for [pleasant.vacations/maps/](https://pleasant.vacations/maps/) into a folder. The site's deploy runs it on every push. How much we've collected (`collected.js`, `airbnb.json`) stays out.
+`node pleasant.mjs <folder>` counts the homes again and puts the maps for [pleasant.vacations/maps/](https://pleasant.vacations/maps/) into a folder. The site's deploy runs it on every push.
 
 ## Look at it here
 
