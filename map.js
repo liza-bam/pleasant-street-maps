@@ -1,11 +1,11 @@
 (async () => {
   const COUNT = [[0, 'None'], [1, 'Under 500'], [500, '500 to 1,000'], [1000, '1,000 to 2,000'], [2000, '2,000 to 5,000'], [5000, '5,000 to 10,000'], [10000, '10,000 to 20,000'], [20000, '20,000 to 50,000'], [50000, 'Over 50,000']];
   // the last number is the color, when it is not the class's own
-  const MISSING = [[0, 'Under 5,000', 3], [5000, '5,000 to 20,000', 2], [20000, '20,000 to 50,000', 1], [50000, 'Over 50,000', 0]];
+  const SHARE = [[0, 'Under 1%', 0], [1, '1 to 10%', 1], [10, '10 to 20%', 3], [20, '20 to 30%', 4], [30, '30 to 50%', 5], [50, 'Over 50%', 7]];
   const US = [[-125.5, 22.2], [-66, 49.6]];
   // states too small for their own label: the label stands in the ocean, in this order
   const SIDE = ['VT', 'NH', 'MA', 'RI', 'CT', 'NJ', 'DE', 'MD', 'DC'];
-  const NUDGE = { FL: [-2.6, -1.2], MI: [.4, -.9], LA: [-.75, .2], ID: [0, -1], HI: [-2.2, .6], CA: [-.4, 0], KY: [.4, -.1] };
+  const NUDGE = { FL: [-2.6, -1.2], MI: [.4, -.9], LA: [-.75, .2], ID: [0, -1], HI: [-2.2, .6], CA: [-.4, 0], KY: [.4, .1], SC: [0, -.3], NC: [.2, -.1], WV: [-.35, -.15], VA: [.75, 0], IL: [-.35, 0], IN: [.2, 0] };
   // these labels stand on the water beside the state
   const AFLOAT = ['HI', 'FL'];
   const $ = (id) => document.getElementById(id);
@@ -26,20 +26,27 @@
     data.features.sort((a, b) => b.properties.n - a.properties.n);
     data.date = new Date(now.date).toLocaleDateString('en-US', { dateStyle: 'long' });
   }
-  // active Airbnb listings as AirROI estimates them (airroi.com, 12 months to November 2026), in round numbers
-  const airbnb = await json('airbnb.json'), round = (n) => Number(n.toPrecision(2));
+  // active Airbnb listings as AirROI estimates them (airroi.com, 12 months to November 2026), and our homes as a percent of them
+  const airbnb = await json('airbnb.json');
+  const percent = (n, all) => +(100 * n / all).toFixed(n / all < .01 ? 1 : 0);
   const states = data.features.map((f) => f.properties);
-  for (const s of states) { s.gap = Math.max(0, airbnb[s.id] - s.n); s.missing = round(s.gap); }
+  for (const s of states) { s.all = airbnb[s.id]; s.share = percent(s.n, s.all); }
+  const share = (s) => s.n && !s.share ? '<0.1%' : `${s.share}%`;
   const sum = (key) => states.reduce((n, s) => n + s[key], 0);
   const VIEWS = {
     states: { tab: 'Homes by State', title: 'Where Pleasant Street Has Homes', big: num(sum('n')), what: `homes in ${states.filter((s) => s.n && s.id !== 'DC').length} states and Washington, DC`, start: 'See the states',
       note: `Homes on pleasant.vacations on ${data.date}, including those without a point on the map.`,
-      key: 'Homes', classes: COUNT, by: 'n', list: 'Fewest Homes First', order: (a, b) => a.n - b.n, value: (s) => s.n, short: (s) => num(s.n), tip: (s) => homes(s.n) },
-    missing: { tab: 'How Much We’re Missing', title: 'How Much We’re Missing', big: num(round(sum('gap'))), what: 'or so more homes are on Airbnb than on our map', start: 'See where they are',
-      note: `Data source: <a href="https://www.airroi.com/airbnb-data/united-states">AirROI</a>, estimates of active Airbnb listings, 12 months to November 2026. Some are rooms, and some are on our map too. Our homes: ${data.date}.`,
-      key: 'Missing', classes: MISSING, by: 'missing', list: 'Most Missing First', order: (a, b) => b.missing - a.missing, value: (s) => s.missing, short: (s) => s.missing < 1000 ? num(s.missing) : `${num(s.missing / 1000)}K`, tip: (s) => s.missing ? `About ${num(s.missing)} missing` : 'None missing' },
+      key: 'Homes', classes: COUNT, by: 'n', short: (s) => num(s.n), tip: (s) => homes(s.n),
+      orders: [{ list: 'Fewest Homes First', order: (a, b) => a.n - b.n }] },
+    collected: { tab: 'How Much We’ve Collected', title: 'How Much We’ve Collected', big: `${percent(sum('n'), sum('all'))}%`, what: `of what Airbnb has: ${num(sum('n'))} homes next to about ${(sum('all') / 1e6).toFixed(1)} million`, start: 'See the states',
+      note: `Airbnb: estimates of active listings by <a href="https://www.airroi.com/airbnb-data/united-states">AirROI</a>, 12 months to November 2026. Our homes: ${data.date}. The percent compares the two counts; the homes are not matched one by one.`,
+      key: 'Collected', classes: SHARE, by: 'share', short: share, tip: (s) => `<strong>${share(s)}</strong><br>Ours: ${num(s.n)}<br>Airbnb: ${num(s.all)}`,
+      orders: [
+        { tab: 'Lowest percent', list: 'Lowest Percent First', order: (a, b) => a.n / a.all - b.n / b.all || b.all - a.all },
+        { tab: 'Most missing', list: 'Most Homes Missing First', order: (a, b) => b.all - b.n - a.all + a.n },
+      ] },
   };
-  let view = VIEWS.states;
+  let view = VIEWS.states, turn = 0;
   const shade = (classes, i) => classes[i][2] ?? i;
   const cls = (s) => shade(view.classes, view.classes.findLastIndex(([from]) => s[view.by] >= from));
 
@@ -67,6 +74,18 @@
   map.addLayer({ id: 'borders', type: 'line', source: 'states', paint: { 'line-color': css('--border'), 'line-width': 1.2 } });
   map.addLayer({ id: 'chosen', type: 'line', source: 'states', layout: { 'line-join': 'round' }, filter: ['==', ['get', 'id'], ''], paint: { 'line-color': css('--ink'), 'line-width': 2.5 } });
   let marks = [];
+  const list = () => {
+    const { orders } = view, { list: heading, order } = orders[turn], most = Math.max(...states.map((s) => s.n));
+    $('heading').textContent = heading;
+    $('order').hidden = orders.length < 2;
+    $('order').innerHTML = orders.map((o, i) => `<button type="button" class="btn" data-i="${i}" aria-pressed="${i === turn}">${o.tab}</button>`).join('');
+    $('list').innerHTML = states.toSorted(order).map((s) => {
+      const c = cls(s), white = c === 2 ? 'none-yet' : '', color = `--sw:var(--n${c})`, bar = (width) => `<span class="bar ${white}" style="${color};width:${s.n && `max(2px, ${width}%)`}"></span>`;
+      return `<button type="button" data-id="${s.id}" aria-pressed="false">${view === VIEWS.collected
+        ? `<span class="n">${label(s)}</span><b>${share(s)}</b><span class="v">${num(s.n)} of ${num(s.all)}</span><span class="whole">${bar(100 * s.n / s.all)}</span>`
+        : `<span class="n"><i class="sw ${white}" style="${color}"></i>${label(s)}</span><span>${bar(100 * s.n / most)}</span><span class="v">${num(s.n)}</span>`}</button>`;
+    }).join('');
+  };
   const draw = (id) => {
     view = VIEWS[id];
     history.replaceState(null, '', id === 'states' ? location.pathname : `#${id}`);
@@ -76,9 +95,8 @@
     $('tabs').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button type="button" data-id="${k}"${k === id ? ' aria-current="true"' : ''}>${v.tab}<span class="marks"><i class="on"></i></span></button>`).join('');
     $('key-title').textContent = view.key;
     $('key').innerHTML = view.classes.map(([, label], i) => `<li><span class="sw ${shade(view.classes, i) === 2 ? 'none-yet' : ''}" style="--sw:var(--n${shade(view.classes, i)})"></span><span>${label}</span></li>`).join('');
-    $('heading').textContent = view.list;
-    const most = Math.max(...states.map(view.value));
-    $('list').innerHTML = states.toSorted(view.order).map((s) => { const c = cls(s), white = c === 2 ? 'none-yet' : '', n = view.value(s); return `<button type="button" data-id="${s.id}" aria-pressed="false"><span class="n"><i class="sw ${white}" style="--sw:var(--n${c})"></i>${label(s)}</span><span><span class="bar ${white}" style="--sw:var(--n${c});width:${n && `max(2px, ${100 * n / most}%)`}"></span></span><span class="v">${num(n)}</span></button>`; }).join('');
+    turn = 0;
+    list();
     map.setPaintProperty('states', 'fill-color', color(view));
     for (const m of marks) m.remove();
     marks = states.map((s) => {
@@ -91,7 +109,7 @@
     strip();
     frame();
   };
-  draw(location.hash === '#missing' ? 'missing' : 'states');
+  draw(['#collected', '#missing'].includes(location.hash) ? 'collected' : 'states');
   document.body.dataset.map = 'ready';
 
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14 });
@@ -100,6 +118,8 @@
     map.setFilter('chosen', ['==', ['get', 'id'], id ?? '']);
     for (const b of $('list').children) b.setAttribute('aria-pressed', b.dataset.id === id);
     if (!s) return popup.remove();
+    // under the point where the key of the phone would cover it
+    popup.options.anchor = innerWidth <= 760 && started() && map.project(at ?? s.at).y < document.querySelector('.legend').getBoundingClientRect().bottom + 100 ? 'top' : undefined;
     popup.setLngLat(at ?? s.at).setHTML(`<b>${label(s)}</b>${view.tip(s)}`).addTo(map);
   };
   const under = (e) => choose(map.queryRenderedFeatures(e.point, { layers: ['states'] })[0]?.properties.id, e.lngLat);
@@ -109,6 +129,7 @@
   $('list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); });
   const go = (open) => { document.body.classList.toggle('started', open); choose(); map.resize(); frame(true); };
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { choose(); draw(b.dataset.id); } });
+  $('order').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { choose(); turn = +b.dataset.i; list(); } });
   $('start').addEventListener('click', () => go(true));
   $('home').addEventListener('click', () => go(false));
   addEventListener('resize', () => { strip(); map.resize(); frame(); });
