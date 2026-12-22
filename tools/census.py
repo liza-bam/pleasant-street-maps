@@ -1,16 +1,7 @@
-# makes counties.json: county shapes and, for each county and state, the homes the Census counts as "for seasonal, recreational, or occasional use"
-# (American Community Survey 2020-2024, table B25004, line 6). python3 tools/census.py cb_2024_us_county_20m.zip acsdt5y2024-b25004.dat
-import csv, io, json, sys, zipfile, shapefile
-z = zipfile.ZipFile(sys.argv[1]); n = next(a[:-4] for a in z.namelist() if a.endswith('.shp'))
-r = shapefile.Reader(shp=io.BytesIO(z.read(n + '.shp')), dbf=io.BytesIO(z.read(n + '.dbf')), shx=io.BytesIO(z.read(n + '.shx')))
-count = {row['GEO_ID']: int(row['B25004_E006']) for row in csv.DictReader(open(sys.argv[2]), delimiter='|')}
-shapes = [s for s in r.shapeRecords() if s.record.STUSPS != 'PR']
-code = {s.record.STUSPS: s.record.STATEFP for s in shapes}
-def rings(s):
-    ends = [*s.parts, len(s.points)]
-    return [[[round(x - 360 if x > 0 else x, 3), round(y, 3)] for x, y in s.points[a:b]] for a, b in zip(ends, ends[1:])]
-json.dump({
-    'states': {k: count['0400000US' + v] for k, v in sorted(code.items())},
-    'counties': [{'id': s.record.GEOID, 'name': s.record.NAMELSAD, 'state': s.record.STUSPS, 'all': count['0500000US' + s.record.GEOID], 'rings': rings(s.shape)} for s in shapes],
-}, open('counties.json', 'w'), separators=(',', ':'))
-print(len(shapes), sum(count['0400000US' + v] for v in code.values()))
+# makes census.json: for each state, the homes the Census counts as "for seasonal, recreational, or occasional use"
+# (American Community Survey 2020-2024, table B25004, line 6). python3 tools/census.py acsdt5y2024-b25004.dat
+import csv, json, sys
+count = {row['GEO_ID']: int(row['B25004_E006']) for row in csv.DictReader(open(sys.argv[1]), delimiter='|') if row['GEO_ID'].startswith('0400000US')}
+code = dict(zip('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(),
+    '01 02 04 05 06 08 09 10 11 12 13 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 44 45 46 47 48 49 50 51 53 54 55 56'.split()))
+json.dump({k: count['0400000US' + v] for k, v in sorted(code.items())}, open('census.json', 'w'), separators=(',', ':'))

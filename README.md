@@ -13,7 +13,7 @@ Hot tubs, pools and ski are counted from the names of the homes, so the real num
 
 Dogs come from the house rules on pleasant.vacations, known only for some homes. One house, one owner means the only home on its own website, with no word of a company in its name or address. Small inns count.
 
-The Census count (`counties.json`, made by `tools/census.py`) is of homes kept for seasonal or occasional use. Many are never rented, so our share of it is not our share of rentals.
+The Census count (`census.json`, made by `tools/census.py`) is of homes kept for seasonal or occasional use. Many are never rented, so the map shows it in broad strokes: states only, rounded numbers.
 
 ## Look at it here
 

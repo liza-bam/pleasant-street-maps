@@ -11,7 +11,7 @@ body:not(.still) { --land: #ffffff; --road: #d3e2df; --edge: #a9c4c0; --cover-w:
 .hbars button { grid-template-columns: 14em minmax(0, 1fr) 3.4em; }
 .hbars .bar { --sw: var(--dot); }
 /* the flight */
-.tour { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.tour { position: sticky; top: calc(-1 * var(--s4)); z-index: 1; padding: var(--s2) 0; background: var(--panel); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .tour #whole { flex: 1 0 100%; min-height: 36px; }
 .tour button { min-width: var(--tap); padding: 0 var(--s3); border-radius: var(--radius-button); }
 .tour #play { flex: 1; background: var(--action); border-color: transparent; color: #fff; }

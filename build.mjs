@@ -102,21 +102,6 @@ for (const [theme, test] of Object.entries(says)) {
   console.log(theme, found.length, 'on the map', dots.length, places.slice(0, 6).map((p) => `${p.name} ${p.n}`).join(', '));
 }
 
-// homes in each county; a point just off the simplified coast goes to the nearest county
-const { counties } = JSON.parse(readFileSync(new URL('counties.json', import.meta.url))), near = new Map(), inCounty = {};
-for (const c of counties) {
-  const x = c.rings.flat().map((p) => p[0]), y = c.rings.flat().map((p) => p[1]);
-  for (let i = Math.floor(Math.min(...x) - .3); i <= Math.max(...x) + .3; i++) for (let j = Math.floor(Math.min(...y) - .3); j <= Math.max(...y) + .3; j++) near.set(`${i},${j}`, [...near.get(`${i},${j}`) ?? [], c]);
-}
-const inside = (rings, [x, y]) => { let is = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) is = !is; return is; };
-const off = ({ rings }, p) => Math.min(...rings.map((r) => Math.min(...r.map((q) => km(q, p)))));
-for (const h of homes) {
-  const p = at(h), list = near.get(`${Math.floor(p[0])},${Math.floor(p[1])}`) ?? [];
-  const c = list.find((c) => inside(c.rings, p)) ?? list.map((c) => [off(c, p), c]).sort((a, b) => a[0] - b[0]).find(([d]) => d < 25)?.[1];
-  if (c) inCounty[c.id] = (inCounty[c.id] ?? 0) + 1;
-}
-write('counties', inCounty);
-
 // every home with its name, in squares that split until each file is small
 const cells = [];
 const split = (list, z, x, y) => {

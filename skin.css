@@ -63,4 +63,5 @@ body.started #key { flex-flow: row wrap; gap: var(--s1) 10px; margin: 0; }
   body:not(.started, .still) .legend { right: var(--s2); justify-content: flex-start; }
   body.started .legend { inset: var(--s2) var(--s2) auto; max-width: none; display: block; }
   body.started #key { display: grid; grid-template-columns: repeat(3, auto); gap: 2px var(--s2); margin-top: var(--s1); }
+  body.started[data-view=missing] #key { grid-template-columns: repeat(2, auto); }
 }
