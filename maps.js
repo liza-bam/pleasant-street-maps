@@ -154,7 +154,7 @@
     stop = -1; ready = null;
     map.getSource('homes').setData(points(kept.map((d) => d.at)));
     const most = Math.max(...spots.map((p) => p.n));
-    $('heading').textContent = want.sort === 'most' ? MAPS[now].list : heading;
+    $('heading').textContent = want.sort === 'most' && now !== 'by-the-sea' ? MAPS[now].list : heading;
     counted(kept.length);
     for (const b of $('order').children) b.setAttribute('aria-pressed', b.dataset.sort === want.sort);
     for (const b of document.querySelectorAll('#play, #next, #back')) b.disabled = !spots.length;
@@ -187,7 +187,7 @@
       play(true, 4600);
     }, wait) : 0;
     $('hold').textContent = on ? 'Stop the flight' : 'Fly on';
-    if ($('play')) $('play').textContent = on ? 'Stop' : now === 'by-the-sea' ? 'Fly along the coast' : 'Fly on';
+    if ($('play')) $('play').textContent = on ? 'Stop' : want.sort === 'coast' ? 'Fly along the coast' : 'Fly on';
   };
 
   // the poster
@@ -341,7 +341,7 @@
     if (b.id === 'next' || b.id === 'back') { play(false); return visit(b.id === 'next' ? stop + 1 : Math.max(stop, 0) - 1); }
     if (b.id === 'clear') { want.also.clear(); $('guests').value = 0; if ($('state')) $('state').value = ''; return sift(); }
     if (b.dataset.also) { if (!want.also.delete(b.dataset.also)) want.also.add(b.dataset.also); return sift(); }
-    if (b.dataset.sort) { play(false); want.sort = b.dataset.sort; return list(); }
+    if (b.dataset.sort) { want.sort = b.dataset.sort; play(false); return list(); }
     if (b.closest('#list')) { play(false); visit(+b.dataset.i); }
   });
   // on a phone the open filters take the place of the list, so the flight waits
