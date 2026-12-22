@@ -37,13 +37,13 @@
   </div>
   <aside class="panel"><div class="steps" tabindex="-1"><div class="scrolly-card">
     <h2 id="heading"></h2>
-    <div class="pair"><label class="field">Region<select id="region"></select></label><label class="field"><span id="range-name"></span><select id="range"></select></label></div>
-    <p class="count" id="count" role="status" hidden><span></span><button type="button" id="clear">Clear</button></p>
-    <div class="order" id="order" role="group" aria-label="Order of the list"></div>
+    <div class="controls"><select id="region" aria-label="Region"></select><div class="sorts" id="sorts" role="group" aria-label="Sort the list"></div></div>
+    <p class="count" id="count" role="status" hidden></p>
     <div class="hbars" id="list"></div>
   </div></div></aside>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.9.0/dist/maplibre-gl.js"></script>
+<script src="sorts.js"></script>
 <script src="collected.js"></script>
 <script src="map.js"></script>
 </body>

@@ -32,18 +32,16 @@
       note: `Homes on pleasant.vacations on ${data.date}, including those without a point on the map.`,
       key: 'Homes', classes: COUNT, by: 'n', short: (s) => num(s.n), tip: (s) => homes(s.n),
       row: (s, bar, square, most) => `<span class="n">${square}${label(s)}</span><span>${bar(100 * s.n / most)}</span><span class="v">${num(s.n)}</span>`,
-      orders: [
-        { tab: 'Fewest', list: 'Fewest Homes First', order: (a, b) => a.n - b.n },
-        { tab: 'Most', list: 'Most Homes First', order: (a, b) => b.n - a.n },
-      ] },
+      sorts: {
+        n: ['amount', 'Most homes first', 'Fewest homes first', (a, b) => b.n - a.n],
+        name: ['name', 'A to Z', 'Z to A', (a, b) => label(a).localeCompare(label(b))],
+      } },
   };
   VIEWS.collected = await collected({ json, states, sum, num, label, date: data.date });
-  for (const v of Object.values(VIEWS)) v.orders.push({ tab: 'A to Z', list: 'States from A to Z', order: (a, b) => label(a).localeCompare(label(b)) });
-  let view = VIEWS.states, turn = 0, region = '', range = '';
+  let view = VIEWS.states, sort, region = '';
   const shade = (classes, i) => classes[i][2] ?? i;
-  const rank = (s) => view.classes.findLastIndex(([from]) => s[view.by] >= from);
-  const cls = (s) => shade(view.classes, rank(s));
-  const passes = (s) => (!region || REGIONS[region].includes(s.id)) && (range === '' || rank(s) === +range);
+  const cls = (s) => shade(view.classes, view.classes.findLastIndex(([from]) => s[view.by] >= from));
+  const passes = (s) => !region || REGIONS[region].includes(s.id);
 
   const map = new maplibregl.Map({ container: 'map', attributionControl: false, renderWorldCopies: false, interactive: false, fadeDuration: 0,
     style: { version: 8, sources: {}, layers: [{ id: 'sea', type: 'background', paint: { 'background-color': css('--sea') } }] } });
@@ -70,19 +68,17 @@
   map.addLayer({ id: 'chosen', type: 'line', source: 'states', layout: { 'line-join': 'round' }, filter: ['==', ['get', 'id'], ''], paint: { 'line-color': css('--ink'), 'line-width': 2.5 } });
   let marks = [];
   const list = () => {
-    const { orders } = view, { list: heading, order } = orders[turn], most = Math.max(...states.map((s) => s.n));
-    $('heading').textContent = heading;
-    $('order').innerHTML = orders.map((o, i) => `<button type="button" class="btn" data-i="${i}" aria-pressed="${i === turn}">${o.tab}</button>`).join('');
+    const most = Math.max(...states.map((s) => s.n));
     const kept = states.filter(passes), all = kept.length === states.length;
     $('count').hidden = all;
-    $('count').firstElementChild.textContent = `${kept.length} ${kept.length === 1 ? 'state' : 'states'}, ${homes(kept.reduce((n, s) => n + s.n, 0))}`;
+    $('count').textContent = `${kept.length} ${kept.length === 1 ? 'state' : 'states'}, ${homes(kept.reduce((n, s) => n + s.n, 0))}`;
     map.setPaintProperty('states', 'fill-opacity', all ? 1 : ['case', ['in', ['get', 'id'], ['literal', kept.map((s) => s.id)]], 1, .2]);
     for (const [i, m] of marks.entries()) m.getElement().classList.toggle('out', !passes(states[i]));
-    $('list').innerHTML = kept.sort(order).map((s) => {
+    $('list').innerHTML = kept.sort(sorted(view.sorts, sort)).map((s) => {
       const c = cls(s), white = c === 2 ? 'none-yet' : '', color = `--sw:var(--n${c})`, bar = (width) => `<span class="bar ${white}" style="${color};width:${s.n && `max(2px, ${width}%)`}"></span>`;
       const square = `<i class="sw ${white}" style="${color}"></i>`;
       return `<button type="button" data-id="${s.id}" aria-pressed="false">${view.row(s, bar, square, most)}</button>`;
-    }).join('') || '<p>No states like this.</p>';
+    }).join('');
   };
   const draw = (id) => {
     view = VIEWS[id];
@@ -93,10 +89,9 @@
     $('tabs').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button type="button" data-id="${k}"${k === id ? ' aria-current="true"' : ''}>${v.tab}<span class="marks"><i class="on"></i></span></button>`).join('');
     $('key-title').textContent = view.key;
     $('key').innerHTML = view.classes.map(([, label], i) => `<li><span class="sw ${shade(view.classes, i) === 2 ? 'none-yet' : ''}" style="--sw:var(--n${shade(view.classes, i)})"></span><span>${label}</span></li>`).join('');
-    turn = 0; region = ''; range = '';
-    $('region').value = '';
-    $('range').innerHTML = `<option value="">All</option>${view.classes.map(([, label], i) => `<option value="${i}">${label}</option>`).join('')}`;
-    $('range-name').textContent = view.key;
+    sort = { key: Object.keys(view.sorts)[0], up: true };
+    $('heading').textContent = view.tab;
+    sortButtons($('sorts'), view.sorts, sort, () => { choose(); list(); });
     map.setPaintProperty('states', 'fill-color', color(view));
     for (const m of marks) m.remove();
     marks = states.map((s) => {
@@ -110,7 +105,7 @@
     strip();
     frame();
   };
-  $('region').innerHTML = `<option value="">All</option>${Object.keys(REGIONS).map((r) => `<option>${r}</option>`).join('')}`;
+  $('region').innerHTML = `<option value="">All states</option>${Object.keys(REGIONS).map((r) => `<option>${r}</option>`).join('')}`;
   draw(['#collected', '#missing'].includes(location.hash) ? 'collected' : 'states');
   document.body.dataset.map = 'ready';
 
@@ -131,11 +126,7 @@
   $('list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); });
   const go = (open) => { document.body.classList.toggle('started', open); choose(); map.resize(); frame(true); };
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { choose(); draw(b.dataset.id); } });
-  $('order').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { choose(); turn = +b.dataset.i; list(); } });
-  const sift = () => { region = $('region').value; range = $('range').value; choose(); list(); };
-  $('region').addEventListener('change', sift);
-  $('range').addEventListener('change', sift);
-  $('clear').addEventListener('click', () => { $('region').value = $('range').value = ''; sift(); });
+  $('region').addEventListener('change', (e) => { region = e.target.value; choose(); list(); });
   $('start').addEventListener('click', () => go(true));
   $('home').addEventListener('click', () => go(false));
   addEventListener('resize', () => { strip(); map.resize(); frame(); });

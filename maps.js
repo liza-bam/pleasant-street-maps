@@ -2,23 +2,20 @@
   const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'Washington, DC', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
   const names = (date) => `Counted from the names of the homes on pleasant.vacations on ${date}. Many homes don’t say it in the name, so the real number is higher.`;
   const MAPS = {
-    'by-the-sea': { tab: 'By the Sea', title: 'Steps from the Sea', what: 'homes within 1 km of the sea', start: 'See every stop', list: 'Along the Coast', dot: '--n0',
+    'by-the-sea': { tab: 'By the Sea', title: 'Steps from the Sea', what: 'homes within 1 km of the sea', start: 'See every stop', dot: '--n0',
       note: (date) => `Homes on pleasant.vacations on ${date}, measured to the Census Bureau’s coastline, which goes into bays and harbors.` },
-    'one-owner': { tab: 'One Owner', title: 'One House, One Owner', what: 'homes and inns with a website of their own', start: 'See where they are', list: 'One House, One Owner', dot: '--n0', exact: true,
+    'one-owner': { tab: 'One Owner', title: 'One House, One Owner', what: 'homes and inns with a website of their own', start: 'See where they are', dot: '--n0', exact: true,
       note: (date) => `Homes on pleasant.vacations on ${date} that are the only one on their website. Small inns count. Companies are left out by their names, so a few may have slipped through.` },
-    dogs: { tab: 'Dogs', title: 'Bring the Dog', what: 'homes that welcome pets', start: 'Find a home', list: 'Most Dog-Friendly First', dot: '--n5', note: (date, n) => `From pleasant.vacations on ${date}. The rule about pets is known for ${num(n)} homes; the others are not on this map until we know.` },
-    'hot-tubs': { tab: 'Hot Tubs', title: 'Hot Tub Country', what: 'homes with a hot tub', start: 'Find a hot tub', list: 'Most Hot Tubs First', dot: '--n0', note: names },
-    pools: { tab: 'Pools', title: 'Pool Country', what: 'homes with a pool', start: 'Find a pool', list: 'Most Pools First', dot: '--n5', note: names },
-    ski: { tab: 'Ski', title: 'Ski Weekend', what: 'homes for a ski weekend', start: 'Find a ski home', list: 'Most Ski Homes First', dot: '--n7', note: names },
+    dogs: { tab: 'Dogs', title: 'Bring the Dog', what: 'homes that welcome pets', start: 'Find a home', dot: '--n5', note: (date, n) => `From pleasant.vacations on ${date}. The rule about pets is known for ${num(n)} homes; the others are not on this map until we know.` },
+    'hot-tubs': { tab: 'Hot Tubs', title: 'Hot Tub Country', what: 'homes with a hot tub', start: 'Find a hot tub', dot: '--n0', note: names },
+    pools: { tab: 'Pools', title: 'Pool Country', what: 'homes with a pool', start: 'Find a pool', dot: '--n5', note: names },
+    ski: { tab: 'Ski', title: 'Ski Weekend', what: 'homes for a ski weekend', start: 'Find a ski home', dot: '--n7', note: names },
     poster: { tab: 'Your Poster', title: 'My House Is on This Map', what: 'homes on the map', start: 'Make a poster', dot: '--n5', exact: true, note: (date) => `Homes with a point on pleasant.vacations on ${date}.` },
   };
-  // what the homes of one map can be filtered by: the other maps
-  const KINDS = { 'by-the-sea': ['By the sea', 'by the sea'], dogs: ['Dogs welcome', 'that welcome pets'], 'hot-tubs': ['Hot tub', 'with a hot tub'], pools: ['Pool', 'with a pool'], ski: ['Ski', 'for a ski weekend'], 'one-owner': ['One owner', 'with one owner'] };
   const SORTS = {
-    coast: ['Along the coast', 'Along the Coast', (a, b) => along(a) - along(b)],
-    most: ['Most', 'Most Homes First', (a, b) => b.n - a.n],
-    fewest: ['Fewest', 'Fewest Homes First', (a, b) => a.n - b.n],
-    name: ['A to Z', 'Places from A to Z', (a, b) => a.name.localeCompare(b.name)],
+    coast: ['coast', 'Along the coast from Maine', 'Along the coast from California', (a, b) => along(a) - along(b)],
+    n: ['amount', 'Most homes first', 'Fewest homes first', (a, b) => b.n - a.n],
+    name: ['name', 'A to Z', 'Z to A', (a, b) => a.name.localeCompare(b.name)],
   };
   const US = [[-125.2, 24.2], [-66.6, 49.4]];
   const BASEMAP = 'https://maps.lazy.vacations/us-20260829.pmtiles';
@@ -87,38 +84,19 @@
   };
   const points = (list) => ({ type: 'FeatureCollection', features: list.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } })) });
 
-  // the filters
-  const bit = (id) => 1 << index.kinds.indexOf(id);
-  const anew = () => { want = { state: '', guests: 0, also: new Set(), sort: now === 'by-the-sea' ? 'coast' : 'most' }; };
-  const filtered = () => !!(want.state || want.guests || want.also.size);
-  const passes = (has, guests) => [...want.also, ...now === 'poster' ? [] : [now]].every((k) => has & bit(k)) && guests >= want.guests;
-  const sifter = (states) => `<details class="sift"${phone() ? '' : ' open'}><summary>Filter</summary>
-    <div class="pair">${states ? `<label class="field">State<select id="state"><option value="">All</option>${states.map((s) => `<option value="${s}">${STATES[s] ?? s}</option>`).join('')}</select></label>` : ''}
-    <label class="field">Guests<select id="guests"><option value="0">Any</option>${[2, 4, 6, 8, 10, 12, 16].map((n) => `<option value="${n}">${n} or more</option>`).join('')}</select></label></div>
-    <div class="chips" role="group" aria-label="Only homes that are also">${Object.entries(KINDS).filter(([k]) => k !== now).map(([k, [name]]) => `<button type="button" class="btn" data-also="${k}" aria-pressed="false">${name}</button>`).join('')}</div></details>
-    <p class="count" id="count" role="status" hidden><span></span><button type="button" id="clear">Clear</button></p>`;
-  const counted = (n) => {
-    $('count').hidden = !filtered();
-    $('count').firstElementChild.textContent = `${num(n)} ${n === 1 ? 'home' : 'homes'}${want.guests ? ', only where the number of guests is known' : ''}`;
-  };
-  const sift = () => {
-    if ($('state')) want.state = $('state').value;
-    want.guests = +$('guests').value;
-    for (const b of $('card').querySelectorAll('[data-also]')) b.setAttribute('aria-pressed', want.also.has(b.dataset.also));
+  const chosen = (d) => !want.state || d.state === want.state;
+  const filter = () => {
+    want.state = $('state').value;
     popup.remove();
-    if (now === 'poster') { mine = null; pin.remove(); map.getSource('mine').setData(points([])); $('house').value = ''; $('houses').innerHTML = ''; return dots(); }
     play(false);
     list();
-    const at = all.filter(chosen).map((d) => d.at);
-    if (!at.length) return;
-    const cut = (i, end) => at.reduce((v, c) => end(v, c[i]), at[0][i]);
+    const at = all.filter(chosen).map((d) => d.at), cut = (i, end) => at.reduce((v, c) => end(v, c[i]), at[0][i]);
     show(want.state ? [[cut(0, Math.min), cut(1, Math.min)], [cut(0, Math.max), cut(1, Math.max)]] : US, true);
   };
-  const chosen = (d) => (!want.state || d.state === want.state) && passes(d.has, d.guests);
 
   // every home in a box, by name
   const tile = (z, x, y) => { const lat = (k) => Math.atan(Math.sinh(Math.PI * (1 - 2 * k / 2 ** z))) * 180 / Math.PI; return [x / 2 ** z * 360 - 180, lat(y + 1), (x + 1) / 2 ** z * 360 - 180, lat(y)]; };
-  const homesIn = async ([w, s, e, n]) => (await Promise.all(index.cells.filter((c) => { const b = tile(...c); return b[0] <= e && b[2] >= w && b[1] <= n && b[3] >= s; }).map((c) => json(`data/homes/${c.join('-')}.json`)))).flat().filter(([x, y, , , has, guests]) => x >= w && x <= e && y >= s && y <= n && passes(has, guests));
+  const homesIn = async ([w, s, e, n]) => (await Promise.all(index.cells.filter((c) => { const b = tile(...c); return b[0] <= e && b[2] >= w && b[1] <= n && b[3] >= s; }).map((c) => json(`data/homes/${c.join('-')}.json`)))).flat().filter(([x, y]) => x >= w && x <= e && y >= s && y <= n);
 
   // the names of the biggest places that fit without touching
   const labels = [];
@@ -148,30 +126,28 @@
   const list = () => {
     const kept = all.filter(chosen), n = new Map();
     for (const d of kept) n.set(d.place, (n.get(d.place) ?? 0) + 1);
-    const [, heading, order] = SORTS[want.sort], long = want.sort === 'coast' && !filtered();
+    const long = want.sort.key === 'coast' && !want.state;
     // the flight along the whole coast stops only at the big places
-    spots = places.map((p, i) => ({ ...p, n: n.get(i) ?? 0 })).filter((p) => p.n >= (long ? 100 : 1) && (!want.state || p.state === want.state)).sort(order);
+    spots = places.map((p, i) => ({ ...p, n: n.get(i) ?? 0 })).filter((p) => p.n >= (long ? 100 : 1) && (!want.state || p.state === want.state)).sort(sorted(SORTS, want.sort));
     stop = -1; ready = null;
     map.getSource('homes').setData(points(kept.map((d) => d.at)));
     const most = Math.max(...spots.map((p) => p.n));
-    $('heading').textContent = want.sort === 'most' && now !== 'by-the-sea' ? MAPS[now].list : heading;
-    counted(kept.length);
-    for (const b of $('order').children) b.setAttribute('aria-pressed', b.dataset.sort === want.sort);
-    for (const b of document.querySelectorAll('#play, #next, #back')) b.disabled = !spots.length;
-    $('list').innerHTML = spots.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="false" title="${text(p.name)}, ${p.state}"><span class="n">${text(p.name)}, ${p.state}</span><span><span class="bar" style="width:max(2px, ${100 * p.n / most}%)"></span></span><span class="v">${num(p.n)}</span></button>`).join('') || '<p>No homes like this on the map.</p>';
+    $('list').innerHTML = spots.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="false" title="${text(p.name)}, ${p.state}"><span class="n">${text(p.name)}, ${p.state}</span><span><span class="bar" style="width:max(2px, ${100 * p.n / most}%)"></span></span><span class="v">${num(p.n)}</span></button>`).join('');
     label();
   };
   const panel = () => {
-    $('card').innerHTML = `<h2 id="heading"></h2>${sifter([...new Set(all.map((d) => d.state))].sort((a, b) => (STATES[a] ?? a).localeCompare(STATES[b] ?? b)))}
-      <div class="order" id="order" role="group" aria-label="Order of the list">${Object.entries(SORTS).filter(([k]) => k !== 'coast' || now === 'by-the-sea').map(([k, [name]]) => `<button type="button" class="btn" data-sort="${k}">${name}</button>`).join('')}</div>
-      <div class="tour"><button type="button" class="btn" id="back" aria-label="Previous place">‹</button><button type="button" class="btn" id="play"></button><button type="button" class="btn" id="next" aria-label="Next place">›</button><button type="button" class="btn" id="whole">Whole country</button></div>
+    const states = [...new Set(all.map((d) => d.state))].filter(Boolean).map((id) => [STATES[id] ?? id, id]).sort(), { n, name } = SORTS;
+    $('card').innerHTML = `<h2>${MAPS[now].title}</h2>
+      <div class="controls"><select id="state" aria-label="State"><option value="">All states</option>${states.map(([name, id]) => `<option value="${id}">${name}</option>`).join('')}</select><div class="sorts" id="sorts" role="group" aria-label="Sort the list"></div></div>
+      <div class="tour"><button type="button" class="btn" id="back" aria-label="Previous place">‹</button><button type="button" class="btn" id="play"></button><button type="button" class="btn" id="next" aria-label="Next place">›</button><button type="button" class="btn" id="whole" aria-label="Whole country" title="Whole country"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>
       <div class="hbars" id="list"></div>`;
+    sortButtons($('sorts'), now === 'by-the-sea' ? SORTS : { n, name }, want.sort, () => { play(false); list(); });
     list();
   };
   const visit = (i) => {
     stop = (i + spots.length) % spots.length;
     for (const b of $('list').children) b.setAttribute('aria-pressed', +b.dataset.i === stop);
-    const b = $('list').children[stop], box = phone() ? document.querySelector('.steps') : $('list');
+    const b = $('list').children[stop], box = $('list');
     box.scrollTo({ top: b.offsetTop - box.clientHeight / 2, behavior: calm ? 'auto' : 'smooth' });
     popup.remove();
     show(spots[stop].box, true);
@@ -187,7 +163,7 @@
       play(true, 4600);
     }, wait) : 0;
     $('hold').textContent = on ? 'Stop the flight' : 'Fly on';
-    if ($('play')) $('play').textContent = on ? 'Stop' : want.sort === 'coast' ? 'Fly along the coast' : 'Fly on';
+    if ($('play')) $('play').textContent = on ? 'Stop' : 'Fly on';
   };
 
   // the poster
@@ -211,9 +187,8 @@
     map.getSource('homes').setData(points(inside));
     const [name, , count] = $('caption').children;
     name.textContent = `${title(place)}, ${STATES[place[1]] ?? place[1]}`;
-    name.classList.toggle('long', name.textContent.length > 24 || filtered());
-    count.textContent = `${num(inside.length)} vacation ${[inside.length === 1 ? 'home' : 'homes', ...want.guests ? [`for ${want.guests} or more`] : [], ...[...want.also].map((k) => KINDS[k][1])].join(' ')}, one dot each`;
-    counted(inside.length);
+    name.classList.toggle('long', name.textContent.length > 24);
+    count.textContent = `${num(inside.length)} vacation ${inside.length === 1 ? 'home' : 'homes'}, one dot each`;
   };
   const pinned = document.createElement('div');
   pinned.className = 'mine'; pinned.textContent = 'My house is on this map';
@@ -234,7 +209,6 @@
   };
   const studio = () => {
     $('card').innerHTML = `<h2>A Poster for Any Place</h2><p>Every home on pleasant.vacations is a dot. Pick a place, then find your house.</p>
-      ${sifter()}
       <label class="field">Place<input id="place" type="search" autocomplete="off" placeholder="Cape Cod"></label><div class="found" id="places"></div>
       <label class="field">Your house<input id="house" type="search" autocomplete="off" placeholder="Its name on Pleasant Street"></label><div class="found" id="houses"></div>
       <button type="button" class="btn start wide" id="save">Download the poster</button>`;
@@ -275,7 +249,7 @@
 
   const open = async (id, go) => {
     const m = MAPS[id], turn = ++wanted, from = go && id === now ? Math.max(stop, 0) : 0;
-    now = id; anew(); play(false); popup.remove(); pin.remove(); mine = null;
+    now = id; want = { state: '', sort: { key: id === 'by-the-sea' ? 'coast' : 'n', up: false } }; play(false); popup.remove(); pin.remove(); mine = null;
     document.body.style.setProperty('--dot', `var(${m.dot})`);
     document.body.classList.toggle('started', go);
     document.body.classList.toggle('poster', go && id === 'poster');
@@ -304,7 +278,7 @@
     const data = await json(`data/${id === 'poster' ? 'by-the-sea' : id}.json`);
     if (turn !== wanted) return;
     ({ places } = data);
-    all = []; for (let i = 0, d = data.dots; i < d.length; i += 6) all.push({ at: [d[i] / 1e5, d[i + 1] / 1e5], place: d[i + 2], state: index.states[d[i + 3]], has: d[i + 4], guests: d[i + 5] });
+    all = []; for (let i = 0, d = data.dots; i < d.length; i += 4) all.push({ at: [d[i] / 1e5, d[i + 1] / 1e5], place: d[i + 2], state: index.states[d[i + 3]] });
     if (id === 'poster') { spots = places.filter((p) => p.name === 'Cape Cod'); map.getSource('homes').setData(points(all.map((d) => d.at))); } else panel();
     // every map opens close up and flies by itself, also behind the words of the cover
     show(spots[from].box, false);
@@ -339,14 +313,9 @@
     if (b.id === 'play') { if (stop === spots.length - 1) stop = -1; return play(!playing, 0); }
     if (b.id === 'whole') { play(false); popup.remove(); return show(US, true); }
     if (b.id === 'next' || b.id === 'back') { play(false); return visit(b.id === 'next' ? stop + 1 : Math.max(stop, 0) - 1); }
-    if (b.id === 'clear') { want.also.clear(); $('guests').value = 0; if ($('state')) $('state').value = ''; return sift(); }
-    if (b.dataset.also) { if (!want.also.delete(b.dataset.also)) want.also.add(b.dataset.also); return sift(); }
-    if (b.dataset.sort) { want.sort = b.dataset.sort; play(false); return list(); }
     if (b.closest('#list')) { play(false); visit(+b.dataset.i); }
   });
-  // on a phone the open filters take the place of the list, so the flight waits
-  $('card').addEventListener('toggle', (e) => { if (e.target.open && phone()) play(false); }, true);
-  $('card').addEventListener('change', (e) => { if (e.target.matches('select')) sift(); });
+  $('card').addEventListener('change', (e) => { if (e.target.id === 'state') filter(); });
   $('start').addEventListener('click', () => open(now, true));
   $('hold').addEventListener('click', () => { if (stop === spots.length - 1) stop = -1; play(!playing, 0); });
   $('home').addEventListener('click', () => open(now, false));

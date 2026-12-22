@@ -10,9 +10,9 @@ async function collected({ json, states, sum, num, label, date }) {
     note: `Airbnb: estimates of active listings by <a href="https://www.airroi.com/airbnb-data/united-states">AirROI</a>, 12 months to November 2026. Our homes: ${date}. The percent compares the two counts; the homes are not matched one by one.`,
     key: 'Collected', classes: SHARE, by: 'share', short: share, tip: (s) => `<strong>${share(s)}</strong><br>Ours: ${num(s.n)}<br>Airbnb: ${num(s.all)}`,
     row: (s, bar) => `<span class="n">${label(s)}</span><b>${share(s)}</b><span class="v">${num(s.n)} of ${num(s.all)}</span><span class="whole">${bar(100 * s.n / s.all)}</span>`,
-    orders: [
-      { tab: 'Lowest percent', list: 'Lowest Percent First', order: (a, b) => a.n / a.all - b.n / b.all || b.all - a.all },
-      { tab: 'Highest percent', list: 'Highest Percent First', order: (a, b) => b.n / b.all - a.n / a.all },
-      { tab: 'Most missing', list: 'Most Homes Missing First', order: (a, b) => b.all - b.n - a.all + a.n },
-    ] };
+    sorts: {
+      percent: ['percent', 'Highest percent first', 'Lowest percent first', (a, b) => b.n / b.all - a.n / a.all || a.all - b.all],
+      missing: ['missing', 'Most homes missing first', 'Fewest homes missing first', (a, b) => b.all - b.n - a.all + a.n],
+      name: ['name', 'A to Z', 'Z to A', (a, b) => label(a).localeCompare(label(b))],
+    } };
 }
