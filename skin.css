@@ -48,6 +48,11 @@ body.started #key { flex-flow: row wrap; gap: var(--s1) 10px; margin: 0; }
 /* a part of a whole: the whole bar is everything, the filled part is ours */
 [data-view=collected] .hbars button { grid-template-columns: auto 1fr auto; gap: 2px var(--s2); padding: 5px 0; }
 .hbars button > b { font-weight: 700; }
+.scrolly-card .versus { display: flex; align-items: center; gap: 6px; font-size: var(--f-s); color: var(--ink); }
+.scrolly-card .versus[hidden] { display: none; }
+.versus .whole { width: 24px; height: 8px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--mute); }
+.versus .whole:not(:first-child) { margin-left: var(--s3); }
+.versus i { display: block; height: 100%; background: var(--n5); }
 .hbars .whole { grid-column: 1 / -1; height: 8px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--mute); }
 [data-view=collected] .name b { font-weight: 400; }
 [data-view=collected] .name span { font-weight: 700; font-size: var(--f-l); }

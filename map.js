@@ -91,6 +91,7 @@
     $('key').innerHTML = view.classes.map(([, label], i) => `<li><span class="sw ${shade(view.classes, i) === 2 ? 'none-yet' : ''}" style="--sw:var(--n${shade(view.classes, i)})"></span><span>${label}</span></li>`).join('');
     sort = { key: Object.keys(view.sorts)[0], up: true };
     $('heading').textContent = view.tab;
+    $('versus').hidden = !view.versus;
     sortButtons($('sorts'), view.sorts, sort, () => { choose(); list(); });
     map.setPaintProperty('states', 'fill-color', color(view));
     for (const m of marks) m.remove();

@@ -8,7 +8,7 @@ async function collected({ json, states, sum, num, label, date }) {
   const share = (s) => s.n && !s.share ? '<0.1%' : `${s.share}%`;
   return { tab: 'How Much We’ve Collected', title: 'How Much We’ve Collected', big: `${percent(sum('n'), sum('all'))}%`, what: `of what Airbnb has: ${num(sum('n'))} homes next to about ${(sum('all') / 1e6).toFixed(1)} million`, start: 'See the states',
     note: `Airbnb: estimates of active listings by <a href="https://www.airroi.com/airbnb-data/united-states">AirROI</a>, 12 months to November 2026. Our homes: ${date}. The percent compares the two counts; the homes are not matched one by one.`,
-    key: 'Collected', classes: SHARE, by: 'share', short: share, tip: (s) => `<strong>${share(s)}</strong><br>Ours: ${num(s.n)}<br>Airbnb: ${num(s.all)}`,
+    key: 'Pleasant Street as a percent of Airbnb', versus: true, classes: SHARE, by: 'share', short: share, tip: (s) => `<strong>${share(s)}</strong><br>Pleasant Street: ${num(s.n)}<br>Airbnb: ${num(s.all)}`,
     row: (s, bar) => `<span class="n">${label(s)}</span><b>${share(s)}</b><span class="v">${num(s.n)} of ${num(s.all)}</span><span class="whole">${bar(100 * s.n / s.all)}</span>`,
     sorts: {
       percent: ['percent', 'Highest percent first', 'Lowest percent first', (a, b) => b.n / b.all - a.n / a.all || a.all - b.all],
