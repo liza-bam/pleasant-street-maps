@@ -1,7 +1,7 @@
 (async () => {
   const COUNT = [[0, 'None'], [1, 'Under 500'], [500, '500 to 1,000'], [1000, '1,000 to 2,000'], [2000, '2,000 to 5,000'], [5000, '5,000 to 10,000'], [10000, '10,000 to 20,000'], [20000, '20,000 to 50,000'], [50000, 'Over 50,000']];
   // the last number is the color, when it is not the class's own
-  const MISSING = [[0, 'Under 50,000', 3], [50000, '50,000 to 100,000', 2], [100000, '100,000 to 200,000', 1], [200000, 'Over 200,000', 0]];
+  const MISSING = [[0, 'Under 5,000', 3], [5000, '5,000 to 20,000', 2], [20000, '20,000 to 50,000', 1], [50000, 'Over 50,000', 0]];
   const US = [[-125.5, 22.2], [-66, 49.6]];
   // states too small for their own label: the label stands in the ocean, in this order
   const SIDE = ['VT', 'NH', 'MA', 'RI', 'CT', 'NJ', 'DE', 'MD', 'DC'];
@@ -26,18 +26,18 @@
     data.features.sort((a, b) => b.properties.n - a.properties.n);
     data.date = new Date(now.date).toLocaleDateString('en-US', { dateStyle: 'long' });
   }
-  // the Census count of vacation homes, in round numbers
-  const census = await json('census.json'), round = (n) => Number(n.toPrecision(2));
+  // active Airbnb listings as AirROI estimates them (airroi.com, 12 months to November 2026), in round numbers
+  const airbnb = await json('airbnb.json'), round = (n) => Number(n.toPrecision(2));
   const states = data.features.map((f) => f.properties);
-  for (const s of states) { s.gap = Math.max(0, census[s.id] - s.n); s.missing = round(s.gap); }
+  for (const s of states) { s.gap = Math.max(0, airbnb[s.id] - s.n); s.missing = round(s.gap); }
   const sum = (key) => states.reduce((n, s) => n + s[key], 0);
   const VIEWS = {
     states: { tab: 'Homes by State', title: 'Where Pleasant Street Has Homes', big: num(sum('n')), what: `homes in ${states.filter((s) => s.n && s.id !== 'DC').length} states and Washington, DC`, start: 'See the states',
       note: `Homes on pleasant.vacations on ${data.date}, including those without a point on the map.`,
       key: 'Homes', classes: COUNT, by: 'n', list: 'Fewest Homes First', order: (a, b) => a.n - b.n, value: (s) => s.n, short: (s) => num(s.n), tip: (s) => homes(s.n) },
-    missing: { tab: 'How Much We’re Missing', title: 'How Much We’re Missing', big: `${(sum('gap') / 1e6).toFixed(1)} million`, what: 'or so vacation homes are in the Census count and not on our map', start: 'See where they are',
-      note: `Census Bureau, 2020 to 2024: second homes, kept for seasonal or occasional use. Many are never rented. Our homes: ${data.date}.`,
-      key: 'Missing', classes: MISSING, by: 'missing', list: 'Most Missing First', order: (a, b) => b.missing - a.missing, value: (s) => s.missing, short: (s) => s.missing < 1000 ? num(s.missing) : `${num(s.missing / 1000)}K`, tip: (s) => `About ${num(s.missing)} missing` },
+    missing: { tab: 'How Much We’re Missing', title: 'How Much We’re Missing', big: num(round(sum('gap'))), what: 'or so more homes are on Airbnb than on our map', start: 'See where they are',
+      note: `Data source: <a href="https://www.airroi.com/airbnb-data/united-states">AirROI</a>, estimates of active Airbnb listings, 12 months to November 2026. Some are rooms, and some are on our map too. Our homes: ${data.date}.`,
+      key: 'Missing', classes: MISSING, by: 'missing', list: 'Most Missing First', order: (a, b) => b.missing - a.missing, value: (s) => s.missing, short: (s) => s.missing < 1000 ? num(s.missing) : `${num(s.missing / 1000)}K`, tip: (s) => s.missing ? `About ${num(s.missing)} missing` : 'None missing' },
   };
   let view = VIEWS.states;
   const shade = (classes, i) => classes[i][2] ?? i;
@@ -72,7 +72,7 @@
     history.replaceState(null, '', id === 'states' ? location.pathname : `#${id}`);
     document.body.dataset.view = id;
     document.title = view.title;
-    $('title').textContent = view.title; $('total').textContent = view.big; $('what').textContent = view.what; $('start').textContent = view.start; $('note').textContent = view.note;
+    $('title').textContent = view.title; $('total').textContent = view.big; $('what').textContent = view.what; $('start').textContent = view.start; $('note').innerHTML = view.note;
     $('tabs').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button type="button" data-id="${k}"${k === id ? ' aria-current="true"' : ''}>${v.tab}<span class="marks"><i class="on"></i></span></button>`).join('');
     $('key-title').textContent = view.key;
     $('key').innerHTML = view.classes.map(([, label], i) => `<li><span class="sw ${shade(view.classes, i) === 2 ? 'none-yet' : ''}" style="--sw:var(--n${shade(view.classes, i)})"></span><span>${label}</span></li>`).join('');
