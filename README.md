@@ -9,7 +9,7 @@ The site has two pages, one for us and one for them.
 
 ## Numbers
 
-`node build.mjs` reads the homes that pleasant.vacations shows now and writes `data/`. GitHub Actions runs it every three hours and on every push to `main`, then puts the site on GitHub Pages. `data/` is not kept in the repository.
+`node build.mjs` reads the homes that pleasant.vacations shows now and writes `data/`. GitHub Actions runs it every hour and on every push to `main`, then puts the site on GitHub Pages. `data/` is not kept in the repository.
 
 Hot tubs, pools and ski are counted from the names of the homes, so the real numbers are higher. The sea is measured to the Census Bureau's coastline (`coast.json`, made by `tools/coast.py`).
 
